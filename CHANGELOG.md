@@ -3,6 +3,41 @@
 0.4.0 is the first public release. Versions before it were internal builds, renumbered from 2.x and 3.x into 0.x
 (same order, same contents); 0.3.1 was the release candidate and was never published, so its work is in 0.4.0.
 
+## 0.16.1 (2026-12-23): fixes from the 0.16.0 audit (#317, #318, #319, #320, #321, #322, #323, #324, #325, #326)
+- **The MZ example in a clean clone (#317):** `examples/lockpick-mz/game/js/plugins/GamePlatform.js` was missing from the
+  root `.gitignore` allow-list, so it was never committed and `check` and `test` failed after a fresh clone. It is
+  tracked now; `scripts/test_kit_docs.py` was already red on it from a clean checkout.
+- **Vite 8.3.7 (#318):** the web and web-3d starters and three examples pinned Vite 8.3.5, which has a critical
+  advisory (GHSA-p4f5-76q4-ffq7: the dev server can be made to run code when it is exposed to the network with
+  `--host`). They pin 8.3.7; `npm audit` reports nothing. ENGINE.md says to keep the dev server on localhost.
+  **Upgrade note:** `--upgrade` keeps a `package.json` the game edited, so an existing web game runs
+  `npm install --save-exact vite@8.3.7` (or a later 8.3.x) once.
+- **Cut-off downloads (#319):** a body that ends before its Content-Length was kept as the answer. `fetch_asset.py` now
+  retries it and never caches the stub; `pixellab.py`, `eleven_audio.py`, `comfy_local.py` and `reference.py` refuse it
+  (a paid POST says it may have been charged); Tripo's and Fish's raw `IncompleteRead` became their usual plain error.
+- **`ship.py` scans big files (#320):** text files over 2 MB (a minified bundle) were skipped while the report said "no
+  tokens". Text up to 64 MB is scanned (the real 6 MB bundles take about 2 s); a bigger text file is refused, a
+  binary is still skipped.
+- **A scanner that cannot hang (#326):** the hard-coded-secret pattern backtracked without bound on repeated segments
+  (`api_key_` x 20000 ran for over 40 s). The name is matched as one run and judged in Python, so the scan is linear;
+  120,000 generated lines gave the same verdicts as before.
+- **A fresh game passes its own scan (#321):** `publish_check.py` failed on two fixtures built like secrets and gitleaks
+  flagged three more lines. Such test values are built from pieces now; all nine fresh scaffolds give 0 FAIL and
+  "no leaks", and `KitFilesExam` scans every shipped file. The README's gitleaks row says what was checked and when.
+  The kit's own history still holds the old lines.
+- **`--adopt` and new `.gitignore` rules (#322):** `--adopt` with a newer kit recorded rules it had not written, so the
+  next `--upgrade` took them for rules you deleted and never added them. It records only what is in the file (plus
+  what the kit wrote before), so a rule you deleted stays deleted and a new one arrives with `--upgrade`.
+- **Credential rules at any depth (#323):** `Read` and `Edit` deny rules for `.env`, `.env.*` and `secrets/` (and
+  `.npmrc` in the web, web-3d and rpgmaker-mz overlays) start with `**/`, because a `./` rule matches the project
+  root only. `--upgrade` swaps them in. Not done: the live `/permissions` recheck CLAUDE.md asks for after a rule
+  change.
+- **`ship.py --destroy` after a failed apply (#324):** the applied inputs are recorded before a first apply (and
+  dropped again if it made nothing), so a failed first apply followed by a `--check` with other options no longer
+  points destroy at the wrong project. An earlier apply's record is kept until the next apply succeeds.
+- **`ship.py --site` on the project root (#325):** it copied the folder into itself until `RecursionError`. A
+  `--site` that holds or lies in `deploy/` is refused with exit 2 before anything is written.
+
 ## 0.16.0 (2026-11-18): platform services and Steam, localization, content settings, shooting effects, the engine gaps closed (#84, #86, #87, #51, #171, #207, #170, #164, #286, #260, #280)
 - **Platform services (#84):** an engine-neutral layer for achievements, stats, rich presence, the overlay's pause and
   cloud-save hooks, with an offline queue that replays on connect (`core/docs/PLATFORM.md`; reference `Platform` in
