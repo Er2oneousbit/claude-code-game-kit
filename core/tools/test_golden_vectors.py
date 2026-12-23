@@ -13,7 +13,10 @@
 #           CLDR plurals, @clean lookups and the word mask; with CLDR_PLURALS_XML set, the plural rules against CLDR's own
 #           plurals.xml
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): FeelRecipes, the recipe helpers worked by hand (#170)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #330
 # ---------------------------------------------------------------------------
+import contextlib
+import io
 import json
 import math
 import os
@@ -793,6 +796,30 @@ class Platform(unittest.TestCase):
         newer = dict(json.loads(text), version=2)
         self.assertEqual(gv.platform_state_load(p.defs, json.dumps(newer)),
                          (gv.Platform(p.defs).state(), 1))
+
+
+class CheckTolerance(unittest.TestCase):
+    """#330: --check compared bytes, so one float's last digit (glibc against the Windows runtime) failed every
+    game's CI on Linux. Floats now agree within TOLERANCE; everything else still has to match exactly."""
+
+    def test_the_last_digit_of_a_float_is_not_stale(self):
+        a = {"v": [0.7071067811865476, {"n": 3, "on": True, "s": "x"}]}
+        b = {"v": [0.7071067811865475, {"n": 3, "on": True, "s": "x"}]}
+        self.assertTrue(gv.same(a, b))
+
+    def test_real_differences_are_still_stale(self):
+        base = {"f": 0.5, "n": 3, "on": True, "s": "x", "l": [1, 2]}
+        for key, value in (("f", 0.501), ("n", 4), ("n", 3.0), ("on", 1), ("s", "y"), ("l", [1]), ("l", [2, 1])):
+            self.assertFalse(gv.same(base, dict(base, **{key: value})), f"{key}={value!r}")
+        self.assertFalse(gv.same(base, {k: v for k, v in base.items() if k != "s"}))
+
+    def test_check_reads_the_files(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            gv.main(["--write", "--out", d])
+            self.assertEqual(gv.main(["--check", "--out", d]), 0)
+            juice = Path(d) / "juice.json"
+            juice.write_text("{", encoding="utf-8")
+            self.assertEqual(gv.main(["--check", "--out", d]), 1)
 
 
 if __name__ == "__main__":
