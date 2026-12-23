@@ -26,7 +26,8 @@
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ feel (the recipe helpers, #170)
 # Updated : 2026-11-18 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ platform (the platform layer, #84)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): CredentialRuleDepthExam: the .env, secrets and .npmrc rules match at any depth (#323)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): SharedOptionPositionExam (#332)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): SharedOptionPositionExam (#332)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): exams for the storage side of #329
 # ---------------------------------------------------------------------------
 import json
 import re
@@ -447,6 +448,37 @@ class SharedOptionPositionExam(unittest.TestCase):
                                          f"{f.name}: {a.option_strings[-1]} before `{command}` is silently dropped")
         for name in ("issues.py", "pixellab.py", "eleven_audio.py", "fish_tts.py", "l10n.py"):
             self.assertIn(name, checked, "the sweep no longer reaches this tool")
+
+
+class NoGitLfsExam(unittest.TestCase):
+    """#329: GitHub's ZIP and a clone without git-lfs hold pointer text where Git LFS files should be, so the kit
+    repository uses none: no attribute turns it on here, and no stored file is a pointer. Games still get the rules."""
+
+    def git(self, *args, data=None):
+        r = subprocess.run(["git", *args], cwd=KIT, input=data, capture_output=True, timeout=300)
+        if r.returncode != 0:
+            self.skipTest("not a git checkout (a ZIP download)")
+        return r.stdout
+
+    def test_no_file_of_the_kit_is_tracked_through_lfs(self):
+        paths = self.git("ls-files", "-z")
+        fields = self.git("check-attr", "-z", "--stdin", "filter", data=paths).split(b"\0")
+        lfs = [fields[i].decode() for i in range(0, len(fields) - 2, 3) if fields[i + 2] == b"lfs"]
+        self.assertEqual(lfs[:5], [], f"{len(lfs)} files have filter=lfs inside the kit")
+
+    def test_no_file_on_disk_is_a_pointer(self):
+        found = []
+        for name in self.git("ls-files", "-z").split(b"\0"):
+            f = KIT / name.decode("utf-8", "surrogateescape")
+            if name and f.is_file() and f.stat().st_size < 300 and \
+                    f.read_bytes().startswith(b"version https://git-lfs.github.com/spec/v1"):
+                found.append(name.decode())
+        self.assertEqual(found[:5], [], f"{len(found)} pointer files")
+
+    def test_games_still_get_the_lfs_rules(self):
+        for f in (KIT / "core" / "gitattributes.template",
+                  KIT / "engines" / "unreal" / "skeleton" / "gitattributes.template"):
+            self.assertIn("filter=lfs", f.read_text(encoding="utf-8"), f.relative_to(KIT).as_posix())
 
 
 if __name__ == "__main__":

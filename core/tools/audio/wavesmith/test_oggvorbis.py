@@ -25,7 +25,7 @@
 #           flood that would decode to billions of samples, must be refused at once (VorbisLimit), and a
 #           zero-dimension codebook is a broken file, not a crash.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): the refusal cases are timed in CPU seconds, so a busy machine does not fail them (#327)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): the refusal cases are timed in CPU seconds, so a busy machine does not fail them (#327)
 # ---------------------------------------------------------------------------
 import base64
 import cmath

@@ -47,7 +47,7 @@
 #         print every item exactly as it would be filed -> stop with exit 1 if anything is blocked
 #         --create: gh issue create per READY item (body from a temp file), record id -> #number after each
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a shared option given before the command is kept, not replaced by the command's default (#332)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): a shared option given before the command is kept, not replaced by the command's default (#332)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime

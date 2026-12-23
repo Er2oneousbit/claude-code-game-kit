@@ -39,7 +39,8 @@
 #           --restore PATH puts a deleted kit file back rendered (copying the raw template left placeholders)
 #           A .game-kit.json that does not parse stops the run (it was taken as "no record")
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): --adopt no longer records a .gitignore rule it did not write, so the next --upgrade adds it (#322)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a Git LFS pointer in the kit is refused with how to get the file, not copied into a game (#329)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): a Git LFS pointer in the kit is refused with how to get the file, not copied into a game (#329)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): gitattributes.template is written into games as .gitattributes; the kit repository itself uses no Git LFS (#329)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -79,6 +80,7 @@ PLACEHOLDER_RE = re.compile(r"\{\{[A-Z_]+\}\}")
 # What Git leaves in place of a file it stores in Git LFS when the content was not fetched (no git-lfs, or a ZIP of
 # the repository): a few lines of text. Copied into a game it is a broken PNG or model (#329)
 LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"
+GITATTRIBUTES_TEMPLATE = "gitattributes.template"   # core/ and overlay files written into games as .gitattributes (#329)
 # Junk and tool output that may sit in an overlay folder while the kit is being worked on (never ship them)
 SKIP_NAMES = {"__pycache__", ".DS_Store", "Thumbs.db", "node_modules", ".godot", "vcpkg_installed", "build", "dist"}
 # The slug becomes a CMake target and a C# namespace: these break the build, so they get a _game suffix
@@ -452,6 +454,9 @@ class Writer:
 def plan_tree(plan, base, mapping, label):
     """Add base/ to plan {rel: (bytes, is_text)}; later entries replace earlier ones (engine beats core)."""
     for rel, src in iter_files(base):
+        # stored under another name so the LFS rules do not apply inside the kit repository itself (#329)
+        if rel.name == GITATTRIBUTES_TEMPLATE:
+            rel = rel.with_name(".gitattributes")
         key = rel.as_posix()
         if key in (".gitignore", ".claude/settings.json"):
             continue  # merged separately

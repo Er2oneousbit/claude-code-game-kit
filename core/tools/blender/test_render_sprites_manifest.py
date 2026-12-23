@@ -14,7 +14,7 @@
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-11-11 with Claude (Fable 5.1, claude-fable-5-1): bpy_common's clip frame rate and clip names (#292)
 # Updated : 2026-11-14 with Claude (Opus 5.5, claude-opus-5-5): end_process saves coverage before TerminateProcess (#282)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): the manual coverage save is expected on Windows only (#331)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): the manual coverage save is expected on Windows only (#331)
 # ---------------------------------------------------------------------------
 import contextlib
 import io

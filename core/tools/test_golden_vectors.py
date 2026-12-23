@@ -13,7 +13,7 @@
 #           CLDR plurals, @clean lookups and the word mask; with CLDR_PLURALS_XML set, the plural rules against CLDR's own
 #           plurals.xml
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): FeelRecipes, the recipe helpers worked by hand (#170)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #330
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): exams for #330
 # ---------------------------------------------------------------------------
 import contextlib
 import io

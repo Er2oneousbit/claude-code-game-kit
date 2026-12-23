@@ -29,7 +29,7 @@
 #           Results are not repeatable: keep the file, the .gen.json next to it records how it was made.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a shared option given before the command is kept, not replaced by the command's default (#332)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): a shared option given before the command is kept, not replaced by the command's default (#332)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode

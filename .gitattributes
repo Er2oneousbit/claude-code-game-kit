@@ -3,3 +3,28 @@
 *.png binary
 *.jpg binary
 *.zip binary
+# The kit repository does not use Git LFS: GitHub's ZIP download and a clone without git-lfs would get pointer
+# files instead of the content (#329). The templates that give games their LFS rules are stored as
+# gitattributes.template, so they do not apply here.
+*.jpeg binary
+*.psd binary
+*.tga binary
+*.tif binary
+*.exr binary
+*.hdr binary
+*.aseprite binary
+*.pxo binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.flac binary
+*.blend binary
+*.fbx binary
+*.glb binary
+*.obj binary
+*.mp4 binary
+*.ttf binary
+*.otf binary
+*.uasset binary
+*.umap binary
+*.upk binary

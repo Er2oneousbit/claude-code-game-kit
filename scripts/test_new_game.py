@@ -18,7 +18,8 @@
 #           change"); this exam pins the scaffolder's own rules, which no engine run checks one by one.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #322
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exam for #329
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): exam for #329
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): exams for the storage side of #329
 # ---------------------------------------------------------------------------
 import contextlib
 import hashlib
@@ -505,6 +506,18 @@ class NewGameExam(unittest.TestCase):
         ignore = self.text(".gitignore")
         self.assertNotIn("*.tmp", ignore)
         self.assertIn("NEWSECRET.rule", ignore)
+
+    def test_the_gitattributes_template_reaches_the_game_under_its_real_name(self):
+        """#329: the LFS rules are stored as gitattributes.template so they do not apply inside the kit."""
+        write(self.kit / "core" / "gitattributes.template", "*.png filter=lfs diff=lfs merge=lfs -text\n")
+        self.new()
+        self.assertIn("filter=lfs", self.text(".gitattributes"))
+        self.assertFalse((self.dest / "gitattributes.template").exists())
+        self.assertIn(".gitattributes", self.meta()["files"])
+        (self.dest / ".gitattributes").unlink()
+        code, out = self.ng("--upgrade", "--restore", ".gitattributes")
+        self.assertEqual(code, 0, out)
+        self.assertIn("filter=lfs", self.text(".gitattributes"))
 
     def test_a_git_lfs_pointer_is_refused_not_copied(self):
         """#329: a kit from GitHub's ZIP holds pointer text for its binaries, and games got it as their PNGs."""

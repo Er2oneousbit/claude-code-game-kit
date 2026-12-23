@@ -37,7 +37,7 @@
 #           (#170, #164): impact (hit confirm scaled by damage), float_text (a damage number's ease), trail_push,
 #           trail_shrink and trail_length (a tracer's point history by distance), and their juice.json cases
 # Updated : 2026-11-18 with Claude (Opus 5.5, claude-opus-5-5): impact's docstring says how a game honours content.blood (#171)
-# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): --check compares floats within TOLERANCE, so a Linux CI does not fail on a last digit (#330)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): --check compares floats within TOLERANCE, so a Linux CI does not fail on a last digit (#330)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
