@@ -19,6 +19,7 @@
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #320 and #326
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): secret-shaped test values are built from pieces (#321)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #324
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exam for #325
 # ---------------------------------------------------------------------------
 import contextlib
 import importlib.util
@@ -360,6 +361,21 @@ class ShipGuardrails(unittest.TestCase):
         code, out = self.run_container("--destroy", "me/s:1", FakeTofu(), "--yes")
         self.assertEqual(code, 1, out)
         self.assertIn("no state", out)
+
+    def test_a_site_that_holds_or_lies_in_deploy_is_refused(self):
+        """#325: --site <the project root> passed the index.html check, then the copy into deploy/ recursed into
+        itself until Python gave up, leaving a folder tree hundreds of levels deep."""
+        (self.g.root / "index.html").write_text("<html>hi</html>\n", encoding="utf-8")      # a web game's own root
+        args = ("--target", "aws", "--kind", "static", "--check", "--alert-email", "me@example.com")
+        code, out = self.g.run(*args, "--site", self.g.root, fake=self.fake)
+        self.assertEqual(code, 2, out)
+        self.assertIn("holds or lies in deploy/", out)
+        self.assertFalse(self.g.deploy("aws-static").exists(), "nothing was written or copied")
+        self.assertEqual(self.g.run(*args, "--site", self.g.site, fake=self.fake)[0], 0)      # a build folder is fine
+        for inside in (self.g.root / "deploy", self.g.deploy("aws-static"), self.g.deploy("aws-static") / "site"):
+            code, out = self.g.run(*args, "--site", inside, fake=self.fake)
+            self.assertEqual(code, 2, f"{inside}: {out}")
+        self.assertTrue((self.g.deploy("aws-static") / "site" / "index.html").is_file(), "the copy was not deleted")
 
     def test_digitalocean_names_regions_per_product(self):
         self.assertEqual(self.g.run("--target", "do", "--kind", "container", "--check", "--image", "me/s:1",

@@ -91,6 +91,8 @@
 #           bigger one instead of calling it clean (#320)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): --apply records the inputs it applies before a first apply, so
 #           destroy still finds them after a failed one; an earlier record is kept until a new apply succeeds (#324)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a --site that holds or lies in deploy/ (the project root) is
+#           refused before anything is copied (#325)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -387,6 +389,13 @@ def check_options(a):
             raise ToolError("--kind static needs --site <the web build folder>")
         if not Path(a.site).is_dir():
             raise ToolError(f"--site {a.site}: no such folder")
+        site, deploy_root = Path(a.site).resolve(), (ROOT / "deploy").resolve()
+        # the site is copied into deploy/<target>-<kind>/site: a folder that holds deploy/ (the project root, whose
+        # index.html passes the check) is copied into itself until Python's recursion limit, and one inside deploy/
+        # (the copy itself) would be deleted before it is copied (#325)
+        if site == deploy_root or deploy_root in site.parents or site in deploy_root.parents:
+            raise ToolError(f"--site {a.site} holds or lies in deploy/, where this tool keeps its own files and the "
+                            "copy it uploads: give the web build folder (for example dist/), not the project folder")
     else:
         if not a.image or not a.port:
             raise ToolError("--kind container needs --image <public image> and --port <the port it listens on>")
