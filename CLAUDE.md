@@ -70,7 +70,7 @@ Machine-specific engine paths and quirks for running `dev.py` in scratch project
 ## How the scaffolder composes a project
 
 Order in `new_game.py` (later steps win):
-1. Copy `core/` with placeholder substitution. Binary files are copied verbatim.
+1. Copy `core/` with placeholder substitution. Binary files are copied verbatim. `gitattributes.template` (core and Unreal) is written as `.gitattributes`: **never rename it back or add LFS rules to any `.gitattributes` in the kit**, or GitHub's ZIP ships pointer files again (#329; `test_kit_docs.py` checks).
 2. Write the engine's ENGINE.md and FLOW.md into the game's docs folder as ENGINE.md and ENGINE_FLOW.md. The generated CLAUDE.md `@`-imports the first.
 3. Copy `engines/<id>/skeleton/` on top. A skeleton file at the same path overrides the core file within the same run.
 4. Create `<assets_dir>/.gitkeep`, except when `assets_dir` is `Content` (Unreal).

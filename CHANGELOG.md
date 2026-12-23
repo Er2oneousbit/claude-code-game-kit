@@ -3,6 +3,24 @@
 0.4.0 is the first public release. Versions before it were internal builds, renumbered from 2.x and 3.x into 0.x
 (same order, same contents); 0.3.1 was the release candidate and was never published, so its work is in 0.4.0.
 
+## 0.16.2 (2026-12-23): the ZIP download works again, and what a first run on Linux found (#327, #328, #329, #330, #331, #332)
+- **GitHub's ZIP and clones without git-lfs (#329):** the LFS rules the kit gives games also applied inside the kit, so
+  325 of its binaries were stored in Git LFS and the ZIP (and a clone without git-lfs) held a few lines of text in their
+  place: a game made from it failed `check` (Godot) or `test` (web). The kit repository uses no Git LFS now (about
+  1 MB in plain git). Games get the same `.gitattributes` as before. The scaffolder refuses a pointer file with how
+  to get the real one. **If you made a game from a ZIP:** get the kit again and run `--upgrade` on the game; it
+  replaces the pointer files you never edited. The ZIPs of 0.16.1 and older tags stay as they are.
+- **Linux CI (#330):** `golden_vectors.py --check`, which every game's `ci.yml` runs on ubuntu, failed there over the
+  last digit of one float. Floats now agree within the file's tolerance; everything else still matches exactly.
+- **Options before the command (#332):** `issues.py`, `pixellab.py`, `eleven_audio.py` and `fish_tts.py` silently
+  ignored `--debug`, `--root`, `--repo` or `--gh` given before the subcommand, so `pixellab.py --root <game> image`
+  saved and logged in the current folder.
+- **Exams on Linux (#331) and on a busy machine (#327):** the coverage case expected the Windows behavior everywhere;
+  the oggvorbis refusal cases used wall-clock limits.
+- **Docs (#328):** Blueprint-only Unreal packaging was still called untested after it had been run with the plugin.
+- **What has run on Linux:** the kit's exams and nine-engine scaffolding on Ubuntu 26.04 (WSL, Python 3.14), with no
+  engine toolchain. Not run there: the generated games' `check`, `test` and `smoke`; macOS not at all.
+
 ## 0.16.1 (2026-12-23): fixes from the 0.16.0 audit (#317, #318, #319, #320, #321, #322, #323, #324, #325, #326)
 - **The MZ example in a clean clone (#317):** `examples/lockpick-mz/game/js/plugins/GamePlatform.js` was missing from the
   root `.gitignore` allow-list, so it was never committed and `check` and `test` failed after a fresh clone. It is
