@@ -26,6 +26,7 @@
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ feel (the recipe helpers, #170)
 # Updated : 2026-11-18 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ platform (the platform layer, #84)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): CredentialRuleDepthExam: the .env, secrets and .npmrc rules match at any depth (#323)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): SharedOptionPositionExam (#332)
 # ---------------------------------------------------------------------------
 import json
 import re
@@ -388,6 +389,64 @@ class CredentialRuleDepthExam(unittest.TestCase):
                     seen += 1
                     self.assertTrue(m.group(2).startswith("**/"), f"{f.relative_to(KIT).as_posix()}: {rule} (use **/)")
         self.assertGreaterEqual(seen, 6 + 6, "the core .env and secrets rules and the Node overlays' .npmrc rules")
+
+
+class SharedOptionPositionExam(unittest.TestCase):
+    """#332: an option the top parser shares with its subcommands must keep its value when given before the command.
+    argparse replaces it with the subcommand's default unless that default is SUPPRESS, silently: `issues.py --gh X
+    list` ignored X, and `pixellab.py --root X image` saved to the current folder. Parses only; runs no command."""
+
+    def test_no_tool_drops_an_option_given_before_the_command(self):
+        import argparse
+        import ast
+        import importlib.util
+
+        class Built(Exception):
+            pass
+
+        checked = []
+        for f in sorted((KIT / "core" / "tools").rglob("*.py")):
+            source = f.read_text(encoding="utf-8")
+            if f.name.startswith("test_") or "add_subparsers" not in source:
+                continue
+            takes = any(isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "ArgumentParser"
+                        and any(k.arg == "parents" for k in n.keywords) for n in ast.walk(ast.parse(source)))
+            if not takes:
+                continue                                      # options after the command only: nothing to lose
+            sys.path.insert(0, str(f.parent))
+            spec = importlib.util.spec_from_file_location("opt_" + f.stem, f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            made, real = [], argparse.ArgumentParser.parse_args
+
+            def grab(parser, args=None, namespace=None):
+                made.append(parser)
+                raise Built()
+            argparse.ArgumentParser.parse_args = grab
+            try:
+                build = getattr(mod, "build_parser", None) or getattr(mod, "parser", None)
+                if build:
+                    made.append(build())
+                else:
+                    with self.assertRaises(Built):
+                        mod.main([])
+            finally:
+                argparse.ArgumentParser.parse_args = real
+                sys.path.remove(str(f.parent))
+            top = made[0]
+            subs = [a for a in top._actions if isinstance(a, argparse._SubParsersAction)]
+            shared = [a for a in top._actions if a.option_strings and a.dest != "help"]
+            if not subs or not shared:
+                continue
+            checked.append(f.name)
+            for command, sub in subs[0].choices.items():
+                own = {a.dest: a.default for a in sub._actions}
+                for a in shared:
+                    if a.dest in own:
+                        self.assertEqual(own[a.dest], argparse.SUPPRESS,
+                                         f"{f.name}: {a.option_strings[-1]} before `{command}` is silently dropped")
+        for name in ("issues.py", "pixellab.py", "eleven_audio.py", "fish_tts.py", "l10n.py"):
+            self.assertIn(name, checked, "the sweep no longer reaches this tool")
 
 
 if __name__ == "__main__":

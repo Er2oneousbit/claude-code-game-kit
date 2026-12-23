@@ -47,6 +47,7 @@
 #         print every item exactly as it would be filed -> stop with exit 1 if anything is blocked
 #         --create: gh issue create per READY item (body from a temp file), record id -> #number after each
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a shared option given before the command is kept, not replaced by the command's default (#332)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -741,17 +742,25 @@ def cmd_new(binary, args):
     return 0
 
 
+def shared_options(top):
+    """The options every command shares, accepted before or after the command. The command's copy (top=False) has
+    no default of its own, or argparse replaces a value given before the command with it (#332)."""
+    c = argparse.ArgumentParser(add_help=False)
+    d = (lambda v: v) if top else (lambda v: argparse.SUPPRESS)
+    c.add_argument("--repo", default=d(None), help="owner/name (default: the GitHub remote of this folder)")
+    c.add_argument("--gh", default=d(None), help="path to the gh executable (default: gh on PATH)")
+    c.add_argument("--debug", action="store_true", default=d(False), help="print each gh command and its errors")
+    return c
+
+
 def build_parser():
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--repo", help="owner/name (default: the GitHub remote of this folder)")
-    common.add_argument("--gh", help="path to the gh executable (default: gh on PATH)")
-    common.add_argument("--debug", action="store_true", help="print each gh command and its errors")
+    common = shared_options(top=False)
     ap = argparse.ArgumentParser(
         description="Read the project's GitHub Issues safely (read-only; reporter text cleaned and fenced), and file "
                     "Claude's own findings with `new` (a dry run unless --create).",
         epilog="Exit 0 ok, 1 the request failed or `new` stopped an item, 2 environment or usage problem. Commenting, "
                "labelling and closing are done with gh directly, behind the ask rules; `new --create` has its own.",
-        parents=[common], allow_abbrev=False)
+        parents=[shared_options(top=True)], allow_abbrev=False)
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check", parents=[common], help="gh installed and logged in, repo found, issues on, labels")
     p = sub.add_parser("list", parents=[common], help="one line per issue: number, kind, +1s, comments, date, title")

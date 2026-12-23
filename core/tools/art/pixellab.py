@@ -78,6 +78,7 @@
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-11-13 with Claude (Opus 5.5, claude-opus-5-5): --pro-flash, --style-image, --quote, animate
 #           --last-frame, animate-character --end-frame (#16)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a shared option given before the command is kept, not replaced by the command's default (#332)
 # Updated : 2026-11-14 with Claude (Opus 5.5, claude-opus-5-5): --end-frame without --directions takes south, the
 #           custom modes' default -h names (it was refused)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
@@ -1467,10 +1468,18 @@ def cmd_generate(args, kind):
     return 0
 
 
+def shared_options(top):
+    """The options every command shares, accepted before or after the command. The command's copy (top=False) has
+    no default of its own, or argparse replaces a value given before the command with it (#332)."""
+    c = argparse.ArgumentParser(add_help=False)
+    d = (lambda v: v) if top else (lambda v: argparse.SUPPRESS)
+    c.add_argument("--root", default=d("."), help="project root for --log (default: current folder)")
+    c.add_argument("--debug", action="store_true", default=d(False), help="print requests (never the token) and tracebacks")
+    return c
+
+
 def build_parser():
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--root", default=".", help="project root for --log (default: current folder)")
-    common.add_argument("--debug", action="store_true", help="print requests (never the token) and tracebacks")
+    common = shared_options(top=False)
     gen = argparse.ArgumentParser(add_help=False)
     gen.add_argument("--out", required=True, help="image, prop, ui, edit, pixelate, fix: a .png file; the others: a folder")
     gen.add_argument("--seed", type=int, help="seed for a repeatable request (results may still differ)")
@@ -1507,7 +1516,7 @@ def build_parser():
         prog="pixellab.py",
         description="Generate pixel art with the PixelLab API (your token, your generations) and log it.",
         epilog=f"Token: environment variable {KEY_ENV}. Exit codes: 0 ok, 1 service failure, 2 usage, token, plan or credits.",
-        parents=[common])
+        parents=[shared_options(top=True)])
     sub = ap.add_subparsers(dest="command", metavar="<command>")
     sub.required = True
     sub.add_parser("check", parents=[common], help="test the token and show the plan and what is left").set_defaults(

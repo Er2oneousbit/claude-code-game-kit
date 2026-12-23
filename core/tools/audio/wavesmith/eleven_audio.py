@@ -29,6 +29,7 @@
 #           Results are not repeatable: keep the file, the .gen.json next to it records how it was made.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a shared option given before the command is kept, not replaced by the command's default (#332)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -505,10 +506,18 @@ def cmd_generate(args, kind):
     return 0
 
 
+def shared_options(top):
+    """The options every command shares, accepted before or after the command. The command's copy (top=False) has
+    no default of its own, or argparse replaces a value given before the command with it (#332)."""
+    c = argparse.ArgumentParser(add_help=False)
+    d = (lambda v: v) if top else (lambda v: argparse.SUPPRESS)
+    c.add_argument("--root", default=d("."), help="project root for --log (default: current folder)")
+    c.add_argument("--debug", action="store_true", default=d(False), help="print requests (never the key) and tracebacks")
+    return c
+
+
 def build_parser():
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--root", default=".", help="project root for --log (default: current folder)")
-    common.add_argument("--debug", action="store_true", help="print requests (never the key) and tracebacks")
+    common = shared_options(top=False)
     gen = argparse.ArgumentParser(add_help=False)
     gen.add_argument("--out", required=True, help="output file, .mp3 or .wav (relative to the current folder)")
     gen.add_argument("--seconds", type=float, help="length (sfx 0.5..30, music 3..600; default: the model decides)")
@@ -524,7 +533,7 @@ def build_parser():
     ap = argparse.ArgumentParser(
         description="Generate sound effects and music with the ElevenLabs API (your key, your credits) and log them.",
         epilog=f"Key: environment variable {KEY_ENV}. Exit codes: 0 ok, 1 service failure, 2 usage, key, plan or quota.",
-        parents=[common])
+        parents=[shared_options(top=True)])
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check", parents=[common], help="test the key and show the plan and its license")
     s = sub.add_parser("sfx", parents=[common, gen], help="text to sound effect")
