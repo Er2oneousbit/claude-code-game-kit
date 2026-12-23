@@ -89,6 +89,8 @@
 #           a confirm prompt that reads end-of-file asks for --yes instead of a traceback (every target)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): the site scan covers text files up to 64 MB and refuses a
 #           bigger one instead of calling it clean (#320)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): --apply records the inputs it applies before a first apply, so
+#           destroy still finds them after a failed one; an earlier record is kept until a new apply succeeds (#324)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -472,6 +474,17 @@ def cmd_plan(a, slug, deploy, exe):
     return 0
 
 
+def state_has_resources(deploy):
+    """True when terraform.tfstate lists any resource. A state that cannot be read counts as yes: keeping a record of
+    what was applied is the safe answer."""
+    try:
+        return bool(json.loads((deploy / "terraform.tfstate").read_text(encoding="utf-8")).get("resources"))
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def load_state(deploy):
     try:
         return json.loads((deploy / "ship.json").read_text(encoding="utf-8"))
@@ -491,10 +504,21 @@ def cmd_apply(a, slug, deploy, exe):
         if not site.is_dir() or site_digest(site) != state["site"]:
             raise Refused(f"the site copy changed since the plan ({site}): plan again, so you apply what you read")
     confirm(a, "apply", slug)
+    # What destroy must use if this apply leaves resources behind (#324). A first apply that fails after making some
+    # has nothing recorded yet, so record these inputs now (and drop them again below if it made nothing). An earlier
+    # apply's record is never replaced before the new one succeeds: a failed second apply must not point destroy at
+    # inputs the state does not belong to.
+    provisional = not all((deploy / f"applied.{name}").is_file() for name in APPLIED)
+    if provisional:
+        for name in APPLIED:
+            shutil.copy2(deploy / name, deploy / f"applied.{name}")
     rc, out = tofu(exe, deploy, "apply", "-input=false", "-no-color", "plan.tfplan")
     if plan.exists():
         plan.unlink()                       # a plan is applied once: the next apply needs a fresh --plan
     if rc != 0:
+        if provisional and not state_has_resources(deploy):
+            for name in APPLIED:            # nothing was made: leave no record, so destroy finds nothing to remove
+                (deploy / f"applied.{name}").unlink()
         raise failed("apply", out, a.target)
     for name in APPLIED:                    # what destroy must use, whatever --check or --plan writes later
         shutil.copy2(deploy / name, deploy / f"applied.{name}")
