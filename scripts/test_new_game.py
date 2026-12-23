@@ -17,6 +17,7 @@
 # Notes   : Standard library only, offline. The real engines are checked by scaffolding them (CLAUDE.md, "Verify a
 #           change"); this exam pins the scaffolder's own rules, which no engine run checks one by one.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #322
 # ---------------------------------------------------------------------------
 import contextlib
 import hashlib
@@ -477,6 +478,32 @@ class NewGameExam(unittest.TestCase):
         code, out = self.ng("--upgrade")
         self.assertEqual(code, 0, out)
         self.assertNotIn("*.tmp", self.text(".gitignore"))
+
+    def test_adopt_does_not_record_a_gitignore_rule_it_did_not_write(self):
+        """#322: --adopt left a new kit rule out of .gitignore but recorded it as written, so the next --upgrade took
+        it for a rule the user had deleted and never added it (a secrets rule stayed missing)."""
+        self.new()
+        write(self.kit / "core" / ".gitignore", "*.tmp\nNEWSECRET.rule\n")          # a newer kit adds a rule
+        code, out = self.ng("--adopt")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("NEWSECRET.rule", self.text(".gitignore"), "adopt never edits a file that has the kit block")
+        self.assertNotIn("NEWSECRET.rule", self.meta()["kit_gitignore"], "so it is not recorded as written either")
+        code, out = self.ng("--upgrade")
+        self.assertEqual(code, 0, out)
+        self.assertIn("NEWSECRET.rule", self.text(".gitignore"), "the upgrade adds it")
+        self.assertIn("NEWSECRET.rule", self.meta()["kit_gitignore"])
+
+    def test_a_rule_the_user_deleted_stays_deleted_through_adopt_and_upgrade(self):
+        """#322: the fix must not bring back what the user removed on purpose (#232)."""
+        self.new()
+        write(self.dest / ".gitignore", self.text(".gitignore").replace("*.tmp\n", ""))
+        write(self.kit / "core" / ".gitignore", "*.tmp\nNEWSECRET.rule\n")
+        for mode in ("--adopt", "--upgrade"):
+            code, out = self.ng(mode)
+            self.assertEqual(code, 0, out)
+        ignore = self.text(".gitignore")
+        self.assertNotIn("*.tmp", ignore)
+        self.assertIn("NEWSECRET.rule", ignore)
 
     def test_a_binary_that_decodes_as_utf8_is_copied_verbatim(self):
         """#233: a NUL-holding file that decodes as UTF-8 got placeholders filled and CRLF folded."""

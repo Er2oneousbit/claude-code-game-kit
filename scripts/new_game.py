@@ -38,6 +38,7 @@
 #           recorded name, slug and engine and refuse different ones (--rename opts in for name and slug);
 #           --restore PATH puts a deleted kit file back rendered (copying the raw template left placeholders)
 #           A .game-kit.json that does not parse stops the run (it was taken as "no record")
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): --adopt no longer records a .gitignore rule it did not write, so the next --upgrade adds it (#322)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -473,7 +474,13 @@ def kit_rules(block):
 
 
 def merge_gitignore(writer, core_text, engine_text, base_rules=None):
-    """Compose the .gitignore: universal + engine block. In adopt mode append once to an existing file."""
+    """Compose the .gitignore: universal + engine block. In adopt mode append once to an existing file.
+
+    Returns the rules to record as the kit's baseline for the next run: the kit's rules that are in the file now, plus
+    the ones the kit wrote before (base_rules) that the user may have deleted. A rule the kit offers but this run did
+    not write (--adopt leaves a file with the kit block alone) is not recorded, or the next --upgrade would take it
+    for one the user deleted on purpose and never add it (#322)."""
+    rules = kit_rules(f"{core_text}\n{engine_text}")
     block = f"{GITIGNORE_MARKER}\n{core_text.rstrip()}\n\n{engine_text.strip()}\n" if engine_text else f"{GITIGNORE_MARKER}\n{core_text.rstrip()}\n"
     block = block.replace("\r\n", "\n")
     target = writer.dest / ".gitignore"
@@ -492,12 +499,12 @@ def merge_gitignore(writer, core_text, engine_text, base_rules=None):
             missing = [r for r in kit_rules(block) if r not in have and r not in base]
             if writer.mode != "upgrade" or not missing:
                 writer.skipped.append(".gitignore (already has the kit block)")
-                return
+                return [r for r in rules if r in have or r in base]
             add = f"# ---- Claude Code Game Kit {KIT_VERSION}: rules added by --upgrade ----\n" + "\n".join(missing) + "\n"
             data = existing + lead + eol + add.replace("\n", eol.decode()).encode("utf-8")
             writer.overridden.append(f".gitignore ({len(missing)} new kit rule(s) appended: {', '.join(missing)})")
             writer._write(Path(".gitignore"), data)
-            return
+            return rules
         data = existing + lead + eol + block.replace("\n", eol.decode()).encode("utf-8")
         writer.overridden.append(".gitignore (block appended)")
     elif target.exists() and not writer.force:
@@ -506,6 +513,7 @@ def merge_gitignore(writer, core_text, engine_text, base_rules=None):
         data = block.encode("utf-8")
     writer._write(Path(".gitignore"), data)
     writer.created.append(".gitignore")
+    return rules
 
 
 def merge_user(user, base, kit):
@@ -821,7 +829,7 @@ def scaffold(args):
     core_ignore = (CORE_DIR / ".gitignore").read_text(encoding="utf-8")
     ignore_extra = edir / meta.get("gitignore_append", "gitignore.append")
     engine_ignore = ignore_extra.read_text(encoding="utf-8") if ignore_extra.is_file() else ""
-    merge_gitignore(writer, core_ignore, engine_ignore, old.get("kit_gitignore"))
+    kit_gitignore = merge_gitignore(writer, core_ignore, engine_ignore, old.get("kit_gitignore"))
     core_settings = json.loads((CORE_DIR / ".claude" / "settings.json").read_text(encoding="utf-8"))
     patch_file = edir / meta.get("settings_patch", "settings.patch.json")
     patch = json.loads(patch_file.read_text(encoding="utf-8")) if patch_file.is_file() else {}
@@ -850,7 +858,7 @@ def scaffold(args):
     info["files"] = dict(sorted({**kept, **writer.hashes}.items()))
     # the next run's baselines for the three-way merges (#232)
     info["kit_settings"] = kit_settings
-    info["kit_gitignore"] = kit_rules(core_ignore + "\n" + engine_ignore)
+    info["kit_gitignore"] = kit_gitignore
     writer._write(Path(META_FILE), (json.dumps(info, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     legacy = dest / LEGACY_META_FILE
     # only when the old record was the one read and migrated: one kept beside a current record is left alone (#231)
