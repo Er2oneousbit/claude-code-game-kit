@@ -3,6 +3,18 @@
 0.4.0 is the first public release. Versions before it were internal builds, renumbered from 2.x and 3.x into 0.x
 (same order, same contents); 0.3.1 was the release candidate and was never published, so its work is in 0.4.0.
 
+## 0.16.3 (2026-12-23): web games on Node 22 and on Linux (#333, #334, #335)
+- **Node 22 (#333):** `dev.py setup` failed on every new web and web-3d game: the npm that ships with Node 22 (10.9)
+  crashes resolving vitest 5.0.5. The starters and three examples use vitest 5.1.2, which installs there. If npm
+  crashes that way again, `setup` says how to get past it. **Upgrade note:** `--upgrade` keeps a `package.json` the
+  game edited; on Node 22, set `"vitest": "5.1.2"` in it.
+- **`dev.py test` on Linux (#334):** the web overlays reported a failure although every test had passed, because vitest
+  colours its summary there and the colour codes were read as text.
+- **Chromium without its Linux libraries (#335):** `check` and `smoke` said to run `setup`, which cannot install them.
+  They now give the command that does: `sudo npx playwright install-deps chromium`.
+- **Four engines run on Linux:** Godot 4.7.2, LÖVE 11.5 and 11.4, web and web-3d pass `check`, `test`, `smoke` and the
+  menu script on Ubuntu 26.04 (WSL). LÖVE's docs have a tested recipe for a single-file Linux build (#41).
+
 ## 0.16.2 (2026-12-23): the ZIP download works again, and what a first run on Linux found (#327, #328, #329, #330, #331, #332)
 - **GitHub's ZIP and clones without git-lfs (#329):** the LFS rules the kit gives games also applied inside the kit, so
   325 of its binaries were stored in Git LFS and the ZIP (and a clone without git-lfs) held a few lines of text in their

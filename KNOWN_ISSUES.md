@@ -9,7 +9,7 @@ examples were built and tested on one Windows 11 machine.
 ### 0.8.0 follow-ups (juice, shell, LÖVE, CI)
 - **CI workflow** not yet run on GitHub-hosted runners (Actions is disabled on this repository, so it cannot run
   until that is turned on): [#40](https://github.com/Er2oneousbit/claude-code-game-kit/issues/40).
-- **LÖVE:** macOS and Linux packaging, LÖVE 11.4 itself and the POSIX save rename not run: [#41](https://github.com/Er2oneousbit/claude-code-game-kit/issues/41).
+- **LÖVE:** macOS packaging not run (Linux packaging, LÖVE 11.4 and the POSIX save rename were, 2026-12-23): [#41](https://github.com/Er2oneousbit/claude-code-game-kit/issues/41).
 - **Unreal:** turning the GameKitShell plugin on the way the Plugins window does (its `.uproject` entry) is verified
   headless in a Blank Blueprint project on UE 5.8 (`check` builds both modules, `test` passes); the window itself, the
   restart and the editor's "modules are missing, rebuild?" prompt are not tried
@@ -162,8 +162,9 @@ model-free example packs, not yet on a real game's art.
   passed and 13 were skipped for missing tools (Pillow and numpy, bpy through uv, GIMP, Inkscape, live parts), and all
   nine engines scaffold with `doctor`, `dev.py -h` and a clean second `--adopt`. The last run was a plain GitHub clone
   with no git-lfs installed (the first one found #329).
-  **No engine toolchain ran on Linux**, and the generated games' `check`, `test` and `smoke`
-  were not run there. GIMP and Inkscape binary names are unverified
+  Four engines ran there too (a new game's `check`, `test`, `smoke` and a menu script): Godot 4.7.2, LÖVE 11.5 and
+  11.4, and web and web-3d on Node 22.24 (Chromium with its missing libraries unpacked by hand). **Not run on
+  Linux:** Bevy, C++/SDL3, Unity, Unreal, RPG Maker MZ, and any GitHub-hosted runner. GIMP and Inkscape binary names are unverified
   ([#12](https://github.com/Er2oneousbit/claude-code-game-kit/issues/12)).
 - **macOS:** untested throughout.
 - **RPG Maker MZ overlay:** never run against RPG Maker MZ (it was not installed). Checked only against a fake MZ
