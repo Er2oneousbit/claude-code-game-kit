@@ -87,6 +87,8 @@
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): --target steam uploads with steamcmd and a SteamPipe
 #           app build VDF (#86): --dry-run prints the VDF and command, --preview, no stored login, no steam_appid.txt;
 #           a confirm prompt that reads end-of-file asks for --yes instead of a traceback (every target)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): the site scan covers text files up to 64 MB and refuses a
+#           bigger one instead of calling it clean (#320)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -210,7 +212,8 @@ def game_slug():
 
 
 def site_problems(site, need_index=True, links_ok=False):
-    """Reasons not to publish a folder: no index.html (a web build), secret-type files, tokens in text files, and
+    """Reasons not to publish a folder: no index.html (a web build), secret-type files, tokens in text files (up to
+    publish_check.SHIP_TEXT_SCAN; a bigger text file is a reason too, not a silent pass), and
     symlinks unless links_ok (a static host cannot serve one; butler pushes a link as a link, and a macOS .app holds
     them)."""
     problems = []
@@ -225,8 +228,13 @@ def site_problems(site, need_index=True, links_ok=False):
         if publish_check.is_secret_name(rel):
             problems.append(f"{rel}: a secret-type file")
             continue
+        if publish_check.unscanned_text(f, publish_check.SHIP_TEXT_SCAN):
+            # a text file the scan skips would be uploaded unchecked, and the report would still say "no tokens" (#320)
+            problems.append(f"{rel}: a text file over {publish_check.SHIP_TEXT_SCAN // 2**20} MB, too big to scan for "
+                            "tokens (compress it, or check it by hand and keep it out of the build folder)")
+            continue
         try:
-            tokens, _ = publish_check.scan_text(f)
+            tokens, _ = publish_check.scan_text(f, max_bytes=publish_check.SHIP_TEXT_SCAN)
         except publish_check.Unreadable as exc:
             problems.append(f"{rel}: cannot be read ({exc})")
             continue

@@ -17,6 +17,7 @@
 # Exit    : 0 all pass, 1 a case failed (skips when git is not installed)
 # Notes   : Fake secrets are built by concatenation so this file never matches itself.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #320 and #326
 # ---------------------------------------------------------------------------
 import contextlib
 import io
@@ -26,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -509,6 +511,41 @@ class RangeAndTermsExam(RepoCase):
         code, out = self.main("--range", "start..HEAD", "--style")
         self.assertIn("commit message line 1: an em dash", out)
         self.assertIn("notes.md line 1: an em dash", out)               # notes.md is added in that commit too
+
+
+class ScanSpeedExam(unittest.TestCase):
+    """#326: the secret-name patterns finish in linear time, and still judge a name by whole segments."""
+
+    def test_repeated_keyword_segments_do_not_hang(self):
+        for text in ("api_key_" * 20000, "token-" * 20000, "SECRET_" * 20000 + " = ", "password-" * 20000 + "=\"x\""):
+            for config in (False, True):
+                t = time.time()
+                publish_check.scan_lines(text, config=config)
+                self.assertLess(time.time() - t, 5.0, f"{text[:12]!r} config={config}")
+
+    def test_names_are_judged_by_whole_segments(self):
+        value = "Ab1" * 6                                    # 18 characters: past the 16-character value guard
+        def hit(name, quote="\"", config=False):
+            line = name + " = " + quote + value + quote
+            return bool(publish_check.scan_line(line, config)[0])
+        for name in ("client_secret", "AWS_SECRET_ACCESS_KEY", "db-password", "api_key", "apikey", "API-KEY", "my.token"):
+            self.assertTrue(hit(name), name)
+        for name in ("clientSecret", "mytoken", "secretkey", "label", "tokens"):
+            self.assertFalse(hit(name), name)
+        # an address is not a secret, and an unquoted value is judged only in a config-type file
+        self.assertFalse(publish_check.scan_line("token_url = \"https://example.com/" + value + "\"", False)[0])
+        self.assertTrue(hit("aws_secret_access_key", quote="", config=True))
+        self.assertFalse(hit("aws_secret_access_key", quote="", config=False))
+
+    def test_scan_text_takes_a_size_cap(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "big.js"
+            f.write_text("const k = \"ghp_" + "a" * 36 + "\";\n" + "a=1;\n" * 600_000, encoding="utf-8")
+            self.assertEqual(publish_check.scan_text(f), ([], []))                       # over the 2 MB default: skipped
+            self.assertTrue(publish_check.unscanned_text(f))
+            tokens, _ = publish_check.scan_text(f, max_bytes=64 * 2**20)
+            self.assertTrue(any("GitHub token" in x for x in tokens))
+            self.assertFalse(publish_check.unscanned_text(f, 64 * 2**20))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@
 # Updated : 2026-11-14 with Claude (Opus 5.5, claude-opus-5-5): a relative --site reaches butler as the scanned folder
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): --target steam (#86) against a stand-in steamcmd: the
 #           app build VDF, the dry run, the preview, the default-branch and steam_appid.txt guardrails, closed stdin
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #320 and #326
 # ---------------------------------------------------------------------------
 import contextlib
 import importlib.util
@@ -129,6 +130,26 @@ class ShipGuardrails(unittest.TestCase):
         self.assertEqual(self.fake.calls, ["init", "validate", "plan", "show"])
         self.assertIn("+ module.deploy.aws_s3_bucket.site", out)
         self.assertIn("cost: not estimated here", out)
+
+    def test_a_token_in_a_big_bundle_is_found_not_skipped(self):
+        """#320: a file over 2 MB (a minified bundle) is scanned, not waved through as clean."""
+        big = self.g.site / "big.js"
+        big.write_text('const k = "ghp_' + "a" * 36 + '";\n' + "a=1;\n" * 600_000, encoding="utf-8")
+        self.assertGreater(big.stat().st_size, 2 * 2**20)
+        code, out = self.plan()
+        self.assertEqual(code, 1, out)
+        self.assertIn("big.js line 1: looks like a GitHub token", out)
+
+    def test_a_text_file_too_big_to_scan_is_refused_and_a_binary_is_not(self):
+        """#320: past the scan cap a text file is a reason to refuse (it would go up unchecked); a binary one is not."""
+        (self.g.site / "dump.json").write_text("a=1;\n" * 500_000, encoding="utf-8")        # 3 MB of text
+        with unittest.mock.patch.object(self.g.ship.publish_check, "SHIP_TEXT_SCAN", 2**20):
+            code, out = self.plan()
+            self.assertEqual(code, 1, out)
+            self.assertIn("dump.json: a text file over 1 MB, too big to scan for tokens", out)
+            (self.g.site / "dump.json").unlink()
+            (self.g.site / "data.bin").write_bytes(b"\0" * 3_000_000)
+            self.assertEqual(self.plan()[0], 0)
 
     def test_no_credential_ever_reaches_a_written_file(self):
         secret = "wJalrXUtnFEMI-K7MDENG-bPxRfiCYEXAMPLEKEY"
