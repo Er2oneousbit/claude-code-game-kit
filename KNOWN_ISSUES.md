@@ -125,7 +125,7 @@ material on Unity, and every MZ layout and the Unreal tile animation watched in 
 model-free example packs, not yet on a real game's art.
 
 ### Audio (Wavesmith) follow-ups
-- **Not run:** either `audio.yml` on GitHub, macOS or Python 3.10 ([#75](https://github.com/Er2oneousbit/claude-code-game-kit/issues/75), a sibling of #40); voice and sfx
+- **Not run:** either `audio.yml` on GitHub, or macOS (Python 3.10: all 20 Wavesmith exams passed on Windows, 2026-12-23) ([#75](https://github.com/Er2oneousbit/claude-code-game-kit/issues/75), a sibling of #40); voice and sfx
   off NVIDIA (Apple, AMD) ([#76](https://github.com/Er2oneousbit/claude-code-game-kit/issues/76)); RPG Maker MZ's GameAudio.js inside MZ ([#78](https://github.com/Er2oneousbit/claude-code-game-kit/issues/78)).
 - **Planned:** a music-render subcommand for ACE-Step 1.5 ([#80](https://github.com/Er2oneousbit/claude-code-game-kit/issues/80)); a listen-and-rate page for takes, and a
   check of the deep babble presets for clicks between blips ([#94](https://github.com/Er2oneousbit/claude-code-game-kit/issues/94)).
@@ -158,8 +158,13 @@ model-free example packs, not yet on a real game's art.
   ([#204](https://github.com/Er2oneousbit/claude-code-game-kit/issues/204)).
 
 ### Never run or not run end to end
-- **macOS and Linux:** untested throughout (the scaffolder ran on Linux in an earlier version only). Tool and binary
-  names for GIMP and Inkscape on those systems are unverified ([#12](https://github.com/Er2oneousbit/claude-code-game-kit/issues/12)).
+- **Linux, partly run:** 2026-12-23, Ubuntu 26.04 in WSL, Python 3.14, git and nothing else installed: 62 exams
+  passed and 13 were skipped for missing tools (Pillow and numpy, bpy through uv, GIMP, Inkscape, live parts), and all
+  nine engines scaffold with `doctor`, `dev.py -h` and a clean second `--adopt`. The binary files were copied in from a
+  Windows checkout (#329). **No engine toolchain ran on Linux**, and the generated games' `check`, `test` and `smoke`
+  were not run there. GIMP and Inkscape binary names are unverified
+  ([#12](https://github.com/Er2oneousbit/claude-code-game-kit/issues/12)).
+- **macOS:** untested throughout.
 - **RPG Maker MZ overlay:** never run against RPG Maker MZ (it was not installed). Checked only against a fake MZ
   project; the editor side (Plugin Manager annotations, `js/plugins.js`, Deployment, `run --editor`) is marked (verify).
 - **Unity:** `run` opens the editor, but on the test machine it stopped at Unity's Hub sign-in, so a loaded editor is
