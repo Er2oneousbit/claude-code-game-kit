@@ -18,6 +18,7 @@
 # Notes   : Fake secrets are built by concatenation so this file never matches itself.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #320 and #326
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): KitFilesExam: no shipped file looks like a secret (#321)
 # ---------------------------------------------------------------------------
 import contextlib
 import io
@@ -237,8 +238,10 @@ class PublishCheckExam(RepoCase):
         """#238: the secret rule needed a quoted value; an AWS credentials file passed."""
         aws = (self.root / ".aws")
         aws.mkdir()
-        (aws / "credentials").write_text("[default]\naws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCY"
-                                         "EXAMPLEKEY\n", encoding="utf-8")
+        # built from pieces: no secret-shaped line sits in this file for a scanner to flag (#321)
+        name = "aws_secret_" "access_key"
+        value = "wJalrXUtnFEMI/K7MDENG/" "bPxRfiCYEXAMPLEKEY"
+        (aws / "credentials").write_text(f"[default]\n{name} = {value}\n", encoding="utf-8")
         (self.root / "app.ini").write_text("token = ${TOKEN_FROM_THE_ENVIRONMENT}\npassword = changeme\n",
                                            encoding="utf-8")
         (self.root / "main.py").write_text("api_key = API_KEY_V2_SETTINGS_NAME\n", encoding="utf-8")
@@ -546,6 +549,26 @@ class ScanSpeedExam(unittest.TestCase):
             tokens, _ = publish_check.scan_text(f, max_bytes=64 * 2**20)
             self.assertTrue(any("GitHub token" in x for x in tokens))
             self.assertFalse(publish_check.unscanned_text(f, 64 * 2**20))
+
+
+class KitFilesExam(unittest.TestCase):
+    """#321: nothing the kit ships looks like a secret, so SOP-13's scan passes on a fresh game. Runs in the kit
+    repository only (a game has no core/ or engines/ folder to walk)."""
+    SKIP_DIRS = {"__pycache__", "node_modules", "licenses", ".git", ".venv"}
+
+    def test_shipped_files_pass_the_scan(self):
+        kit = Path(__file__).resolve().parents[2]
+        if not (kit / "scripts" / "new_game.py").is_file():
+            self.skipTest("only in the kit repository")
+        fails = []
+        for top in ("core", "engines", "profiles"):
+            for f in sorted((kit / top).rglob("*")):
+                rel = f.relative_to(kit)
+                if not f.is_file() or self.SKIP_DIRS & set(rel.parts):
+                    continue
+                tokens, _ = publish_check.scan_text(f)
+                fails += [f"{rel.as_posix()} {x}" for x in tokens]
+        self.assertEqual(fails, [], "kit files that look like secrets (build such values from pieces, #321)")
 
 
 if __name__ == "__main__":

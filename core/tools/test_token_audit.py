@@ -10,6 +10,7 @@
 #           uv run -q --python 3.8 python -B tools/test_token_audit.py
 # Exit    : 0 all pass, 1 a case failed
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): secret-shaped test values are built from pieces (#321)
 # ---------------------------------------------------------------------------
 import io
 import json
@@ -27,7 +28,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import token_audit  # noqa: E402
 
-SECRET = "sk-proxy-VALUE-must-never-print"
+SECRET = "sk-proxy-" + "VALUE-must-never-print"  # built from pieces: no secret-shaped literal sits in the file for a scanner to flag (#321)
 TEXT = "PRIVATE MESSAGE TEXT that must never print"
 # names cp1252 cannot decode (a right double quote) plus an accented capital
 PROJECT_NAME = "Gäme Í”"
