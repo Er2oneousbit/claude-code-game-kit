@@ -24,8 +24,8 @@
       "PowerShell(npm publish*)",
       "Edit(./node_modules/**)",
       "Edit(./dist/**)",
-      "Read(./.npmrc)",
-      "Edit(./.npmrc)"
+      "Read(**/.npmrc)",
+      "Edit(**/.npmrc)"
     ]
   }
 }

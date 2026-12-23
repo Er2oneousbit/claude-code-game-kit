@@ -29,8 +29,8 @@
       "Edit(./game/js/rmmz_*.js)",
       "Edit(./game/js/main.js)",
       "Edit(./game/js/libs/**)",
-      "Read(./.npmrc)",
-      "Edit(./.npmrc)"
+      "Read(**/.npmrc)",
+      "Edit(**/.npmrc)"
     ]
   }
 }

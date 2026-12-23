@@ -25,6 +25,7 @@
 # Updated : 2026-11-13 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ displayStaging (#308) and hud (#309)
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ feel (the recipe helpers, #170)
 # Updated : 2026-11-18 with Claude (Opus 5.5, claude-opus-5-5): web src/core/ platform (the platform layer, #84)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): CredentialRuleDepthExam: the .env, secrets and .npmrc rules match at any depth (#323)
 # ---------------------------------------------------------------------------
 import json
 import re
@@ -369,6 +370,24 @@ class ShippedNamesExam(unittest.TestCase):
                         and target not in check_links.LATER_FILES:   # CREDITS.md and co: made later, by design
                     unshipped.append(f"core/{rel}: {target}")
         self.assertEqual(unshipped, [], "bare file names core's docs name that no kit file carries")
+
+
+class CredentialRuleDepthExam(unittest.TestCase):
+    """#323: a `./` path rule matches the project root only (Claude Code's permissions docs); `**/` matches at any
+    depth. A .env, secrets/ or .npmrc in a subfolder was readable while the rule said ./.env."""
+    NAMES = re.compile(r"(^|/)(\.env(\.[^/]*)?|secrets|\.npmrc)(/|$)")
+
+    def test_env_secrets_and_npmrc_rules_reach_nested_folders(self):
+        files = [KIT / "core" / ".claude" / "settings.json"] + sorted((KIT / "engines").glob("*/settings.patch.json"))
+        seen = 0
+        for f in files:
+            deny = json.loads(f.read_text(encoding="utf-8")).get("permissions", {}).get("deny", [])
+            for rule in deny:
+                m = re.match(r"(Read|Edit)\((.*)\)$", rule)
+                if m and self.NAMES.search(m.group(2)):
+                    seen += 1
+                    self.assertTrue(m.group(2).startswith("**/"), f"{f.relative_to(KIT).as_posix()}: {rule} (use **/)")
+        self.assertGreaterEqual(seen, 6 + 6, "the core .env and secrets rules and the Node overlays' .npmrc rules")
 
 
 if __name__ == "__main__":
