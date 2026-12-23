@@ -177,7 +177,7 @@ coroutine in `src/shell/drive.lua`: add one there and list it here.
   # in squashfs-root/AppRun, set this line (it is there, commented out):  FUSE_PATH="$APPDIR/<game>.love"
   ARCH=x86_64 ./appimagetool-x86_64.AppImage squashfs-root <game>.AppImage
   ```
-  Keep `squashfs-root/license.txt` (LÖVE's licence). On a machine without FUSE, both AppImages run with
+  Keep the license.txt that is in that folder (LÖVE's licence). On a machine without FUSE, both AppImages run with
   `--appimage-extract-and-run`. To develop without installing LÖVE, set `LOVE_BIN` to `squashfs-root/AppRun`.
 - **Web:** love.js (a community port) can run 11.x games in a browser with limits (verify; no threads by default).
 
