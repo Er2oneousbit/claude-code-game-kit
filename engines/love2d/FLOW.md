@@ -3,7 +3,7 @@
 Engine-specific workflow for a LÖVE 11 / Lua project. Universal process lives in `docs/sop/`.
 
 > **Tested.** Every command below ran against LÖVE 11.5 on Windows (2026-11-01), including planted syntax and runtime
-> errors. macOS and Linux packaging is not run by the kit yet: marked **(verify)**.
+> errors. macOS packaging is not run by the kit yet: marked **(verify)**.
 
 ## Daily loop
 ```
@@ -168,8 +168,17 @@ coroutine in `src/shell/drive.lua`: add one there and list it here.
   Change the exe's icon with a resource editor (rcedit) if you want your own (verify).
 - **macOS:** copy `love.app`, put the .love in `Contents/Resources/`, edit `Info.plist` (bundle id, name); signing
   and notarization: docs/sop/SOP-21 (verify).
-- **Linux:** the .love runs with an installed `love`; for a single file use an AppImage of LÖVE with the game
-  fused in (verify).
+- **Linux:** `python tools/dev.py build` gives `build/<game>.love`, which runs with an installed `love`. For a single
+  file (run 2026-12-23 on Ubuntu 26.04 in WSL with LÖVE 11.5), unpack LÖVE's AppImage, add the game and pack it again
+  with [appimagetool](https://github.com/AppImage/appimagetool):
+  ```
+  ./love-11.5-x86_64.AppImage --appimage-extract        # makes squashfs-root/
+  cp build/<game>.love squashfs-root/
+  # in squashfs-root/AppRun, set this line (it is there, commented out):  FUSE_PATH="$APPDIR/<game>.love"
+  ARCH=x86_64 ./appimagetool-x86_64.AppImage squashfs-root <game>.AppImage
+  ```
+  Keep `squashfs-root/license.txt` (LÖVE's licence). On a machine without FUSE, both AppImages run with
+  `--appimage-extract-and-run`. To develop without installing LÖVE, set `LOVE_BIN` to `squashfs-root/AppRun`.
 - **Web:** love.js (a community port) can run 11.x games in a browser with limits (verify; no threads by default).
 
 ## Adopting an existing project

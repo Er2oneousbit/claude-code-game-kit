@@ -630,7 +630,7 @@ def cmd_build(args, love):
     print(f"[ OK ] {package.relative_to(ROOT).as_posix()} ({len(members)} files, {package.stat().st_size} bytes)")
     if sys.platform != "win32" or args.love_only:
         if sys.platform != "win32":
-            print("[info] fused builds for macOS and Linux: docs/ENGINE_FLOW.md 'Packaging' (verify)")
+            print("[info] single-file builds for Linux, and macOS (verify): docs/ENGINE_FLOW.md 'Packaging'")
         return 0
     gui = find_love(args.love, console=False)
     runtime = Path(gui).parent if gui else None
