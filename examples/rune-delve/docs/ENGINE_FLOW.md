@@ -3,7 +3,8 @@
 Engine-specific workflow for Unreal Engine 5. Universal process lives in `docs/sop/`.
 
 > **Honesty note.** Verified on UE 5.8 (details under "Mapped to Unreal"); `run`, `genproj` on a real C++ game and
-> Blueprint-only `package` are untested. Paths and flags move between UE releases: items marked **(verify)** are the likeliest
+> `package` on a Blueprint-only project without the GameKitShell plugin are untested (with the plugin it was run).
+> Paths and flags move between UE releases: items marked **(verify)** are the likeliest
 > to differ. If a command fails, give Claude the exact error and your UE version.
 
 ## Setup (adopt-first)

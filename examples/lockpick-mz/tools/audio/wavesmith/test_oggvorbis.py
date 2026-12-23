@@ -25,6 +25,7 @@
 #           flood that would decode to billions of samples, must be refused at once (VorbisLimit), and a
 #           zero-dimension codebook is a broken file, not a crash.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): the refusal cases are timed in CPU seconds, so a busy machine does not fail them (#327)
 # ---------------------------------------------------------------------------
 import base64
 import cmath
@@ -42,6 +43,11 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oggvorbis  # noqa: E402
 from wavfile import read_wav_channels  # noqa: E402
+
+# "refused, not decoded" limits, in CPU seconds: wall time grows with whatever else the machine is doing (a 3 s refusal
+# took 45 s on a busy one, #327). Decoding what these files claim would take hours, so the room costs nothing.
+CODEBOOK_CPU_S = 5.0
+REFUSAL_CPU_S = 60.0
 
 
 def lcg(seed):
@@ -865,10 +871,10 @@ class OggVorbisExam(unittest.TestCase):
             # a complete code tree (every code ceil(log2 entries) bits): valid, so only the size can stop it
             data = hand_stream(1, 1, first_book=ordered(entries, dims, lookup, length=(entries - 1).bit_length()))
             self.assertLess(len(data), 400, "the point: a tiny file")
-            t = time.time()
+            t = time.process_time()
             with self.assertRaises(oggvorbis.VorbisLimit) as ctx:
                 oggvorbis.decode(data)
-            self.assertLess(time.time() - t, 1.0, f"{entries} x {dims} must be refused at once")
+            self.assertLess(time.process_time() - t, CODEBOOK_CPU_S, f"{entries} x {dims} must be refused at once")
             self.assertIn(word, str(ctx.exception))
         zero = self.dir / "zero.ogg"                # dims 0 with lookup 1: a broken file, not ZeroDivisionError
         zero.write_bytes(hand_stream(1, 1, first_book=ordered(16, 0, 1)))
@@ -884,10 +890,10 @@ class OggVorbisExam(unittest.TestCase):
         # about a million samples of silence, so a few kilobytes would decode to billions
         data = hand_stream(1, 1, channels=255, blocksizes=0xDD, audio=[b"\x00"] * 2000)
         self.assertLess(len(data), 5000)
-        t = time.time()
+        t = time.process_time()
         with self.assertRaises(oggvorbis.VorbisLimit) as ctx:
             oggvorbis.decode(data)
-        self.assertLess(time.time() - t, 10.0)
+        self.assertLess(time.process_time() - t, REFUSAL_CPU_S)
         self.assertIn("more than", str(ctx.exception))
         info, chans, _ = oggvorbis.decode(self.data("mono22k"), max_values=20000)   # the cap can be set
         self.assertEqual(len(chans[0]), 11025)
@@ -912,10 +918,10 @@ class OggVorbisExam(unittest.TestCase):
             left, seq, flags = left - n, seq + 1, 1
         data = b"".join(pages)
         self.assertGreater(len(data), oggvorbis.MAX_PACKET_BYTES)
-        t = time.time()
+        t = time.process_time()
         with self.assertRaises(oggvorbis.VorbisLimit) as ctx:
             oggvorbis.read_packets(data)                    # refused while the pages are read, before any decoding
-        self.assertLess(time.time() - t, 15.0)
+        self.assertLess(time.process_time() - t, REFUSAL_CPU_S)
         self.assertIn("packet", str(ctx.exception))
         with self.assertRaises(oggvorbis.VorbisLimit):
             oggvorbis.decode(data)

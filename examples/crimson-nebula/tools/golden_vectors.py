@@ -37,6 +37,7 @@
 #           (#170, #164): impact (hit confirm scaled by damage), float_text (a damage number's ease), trail_push,
 #           trail_shrink and trail_length (a tracer's point history by distance), and their juice.json cases
 # Updated : 2026-11-18 with Claude (Opus 5.5, claude-opus-5-5): impact's docstring says how a game honours content.blood (#171)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): --check compares floats within TOLERANCE, so a Linux CI does not fail on a last digit (#330)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -2326,6 +2327,28 @@ def render(obj):
     return json.dumps(obj, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def same(a, b):
+    """True when two parsed vector files agree: floats within TOLERANCE (the last digit of a sine differs between
+    Windows and Linux, #330), everything else exactly, an int never equal to a float or a bool."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, float):
+        return abs(a - b) <= TOLERANCE
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def current(path, text):
+    """True when the vector file on disk says what `text` (the reference's own rendering) says."""
+    try:
+        return same(json.loads(path.read_text(encoding="utf-8")), json.loads(text))
+    except (OSError, ValueError):
+        return False
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Reference logic and golden vectors for the engine ports.")
     g = ap.add_mutually_exclusive_group(required=True)
@@ -2350,7 +2373,7 @@ def main(argv=None):
             (out / name).write_bytes(text.encode("utf-8"))
             print(f"[ OK ] wrote {out / name}")
         return 0
-    stale = [n for n, t in files.items() if not (out / n).exists() or (out / n).read_bytes() != t.encode("utf-8")]
+    stale = [n for n, t in files.items() if not current(out / n, t)]
     for n in files:
         print(f"[{'FAIL' if n in stale else ' OK '}] {n}")
     return 1 if stale else 0

@@ -14,6 +14,7 @@
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-11-11 with Claude (Fable 5.1, claude-fable-5-1): bpy_common's clip frame rate and clip names (#292)
 # Updated : 2026-11-14 with Claude (Opus 5.5, claude-opus-5-5): end_process saves coverage before TerminateProcess (#282)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): the manual coverage save is expected on Windows only (#331)
 # ---------------------------------------------------------------------------
 import contextlib
 import io
@@ -279,7 +280,10 @@ class EndProcess(unittest.TestCase):
         r, marker = self.end("on")
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertIn("before", r.stdout, "the flush before TerminateProcess")
-        self.assertEqual(marker.split(), ["stop", "save"], "coverage stopped, then saved")
+        # only Windows ends the process without atexit (TerminateProcess), so only there is coverage saved by hand;
+        # elsewhere sys.exit leaves it to coverage's own atexit hook (#331)
+        want = ["stop", "save"] if sys.platform == "win32" else []
+        self.assertEqual(marker.split(), want, "coverage stopped, then saved (Windows)")
 
     def test_no_coverage_running_ends_as_before(self):
         r, marker = self.end("off")

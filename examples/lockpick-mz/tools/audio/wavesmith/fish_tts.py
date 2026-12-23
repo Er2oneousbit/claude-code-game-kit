@@ -25,6 +25,7 @@
 #           the SHA-256 of the bytes as received and of the file as written.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
+# Updated : 2026-12-23 with Claude (Sonnet 5.6, claude-sonnet-5-6): a shared option given before the command is kept, not replaced by the command's default (#332)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -304,12 +305,20 @@ def write_log(args, key, done):
           f"{(fetch_asset.LICENSE_DIR / (asset_id + '.txt')).as_posix()}")
 
 
+def shared_options(top):
+    """The options every command shares, accepted before or after the command. The command's copy (top=False) has
+    no default of its own, or argparse replaces a value given before the command with it (#332)."""
+    c = argparse.ArgumentParser(add_help=False)
+    d = (lambda v: v) if top else (lambda v: argparse.SUPPRESS)
+    c.add_argument("--debug", action="store_true", default=d(False), help="print requests (never the key) and tracebacks")
+    return c
+
+
 def build_parser():
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--debug", action="store_true", help="print requests (never the key) and tracebacks")
+    common = shared_options(top=False)
     ap = argparse.ArgumentParser(description="Fish Audio text to speech: check the key, find a voice, render a line.",
                                  epilog=f"Key: {KEY_ENV}. Exit codes: 0 ok, 1 service failure, 2 usage, key or balance.",
-                                 parents=[common])
+                                 parents=[shared_options(top=True)])
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check", parents=[common], help="test the key, show the API balance")
     v = sub.add_parser("voices", parents=[common], help="search the voice library for a voice ID")
