@@ -1010,6 +1010,10 @@ class ShortBody(Base):
         with self.assertRaises(bz.ToolError) as ctx:
             ref.http_json("GET", url, {})
         self.assertIn("1000 of 100000", str(ctx.exception))
+        self.assertNotIn("charged", str(ctx.exception))
+        with self.assertRaises(bz.ToolError) as ctx:             # a Gemini picture is a paid POST
+            ref.http_json("POST", url, {}, body={})
+        self.assertIn("may have charged", str(ctx.exception))
 
     def test_a_complete_answer_still_works(self):
         srv, url = serve_body(1000, 1000)
