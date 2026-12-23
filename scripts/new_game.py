@@ -39,6 +39,7 @@
 #           --restore PATH puts a deleted kit file back rendered (copying the raw template left placeholders)
 #           A .game-kit.json that does not parse stops the run (it was taken as "no record")
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): --adopt no longer records a .gitignore rule it did not write, so the next --upgrade adds it (#322)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a Git LFS pointer in the kit is refused with how to get the file, not copied into a game (#329)
 # ---------------------------------------------------------------------------
 import argparse
 import datetime
@@ -75,6 +76,9 @@ FOOTER_GONE = re.compile(r"(?:^[ \t]*\n)?^[ \t]*(?:#|//|--)[ \t]*\{\{FOOTER\}\}[
 STYLE_LINE = re.compile(r"^[ \t]*\{\{PROFILE_STYLE\}\}[ \t]*\n?", re.M)
 FOOTER_RULE_LINE = re.compile(r"^[ \t]*\{\{FOOTER_RULE\}\}[ \t]*$", re.M)
 PLACEHOLDER_RE = re.compile(r"\{\{[A-Z_]+\}\}")
+# What Git leaves in place of a file it stores in Git LFS when the content was not fetched (no git-lfs, or a ZIP of
+# the repository): a few lines of text. Copied into a game it is a broken PNG or model (#329)
+LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"
 # Junk and tool output that may sit in an overlay folder while the kit is being worked on (never ship them)
 SKIP_NAMES = {"__pycache__", ".DS_Store", "Thumbs.db", "node_modules", ".godot", "vcpkg_installed", "build", "dist"}
 # The slug becomes a CMake target and a C# namespace: these break the build, so they get a _game suffix
@@ -452,6 +456,11 @@ def plan_tree(plan, base, mapping, label):
         if key in (".gitignore", ".claude/settings.json"):
             continue  # merged separately
         raw = src.read_bytes()
+        if raw.startswith(LFS_POINTER):
+            raise ScaffoldError(f"{src} is a Git LFS pointer, not the file itself, so the game would get broken files. "
+                                "Get the kit with git and git-lfs (https://git-lfs.com): install git-lfs, then `git "
+                                "clone` the kit, or run `git lfs pull` in your clone. GitHub's Download ZIP does not "
+                                "include these files.")
         # a valid-UTF-8 binary (NUL bytes, or a known binary type) must not get placeholders or CRLF folding (#233)
         if b"\0" in raw or Path(key).suffix.lower() in BINARY_SUFFIXES:
             plan[key] = (raw, False)

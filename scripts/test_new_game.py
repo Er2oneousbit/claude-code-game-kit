@@ -18,6 +18,7 @@
 #           change"); this exam pins the scaffolder's own rules, which no engine run checks one by one.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #322
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exam for #329
 # ---------------------------------------------------------------------------
 import contextlib
 import hashlib
@@ -504,6 +505,18 @@ class NewGameExam(unittest.TestCase):
         ignore = self.text(".gitignore")
         self.assertNotIn("*.tmp", ignore)
         self.assertIn("NEWSECRET.rule", ignore)
+
+    def test_a_git_lfs_pointer_is_refused_not_copied(self):
+        """#329: a kit from GitHub's ZIP holds pointer text for its binaries, and games got it as their PNGs."""
+        (self.kit / "core" / "data").mkdir(parents=True)
+        (self.kit / "core" / "data" / "sprite.png").write_bytes(
+            b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64 + b"\nsize 200\n")
+        code, out = self.ng()
+        self.assertEqual(code, 2, out)
+        self.assertIn("Git LFS pointer", out)
+        self.assertIn("sprite.png", out)
+        self.assertFalse((self.dest / "data" / "sprite.png").exists())
+        self.assertFalse((self.dest / ".game-kit.json").exists())
 
     def test_a_binary_that_decodes_as_utf8_is_copied_verbatim(self):
         """#233: a NUL-holding file that decodes as UTF-8 got placeholders filled and CRLF folded."""
