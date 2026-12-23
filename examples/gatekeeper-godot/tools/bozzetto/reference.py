@@ -281,9 +281,11 @@ def http_json(method, url, headers, body=None, raw=None, timeout=180, secret="")
             raw_body = r.read(MAX_DOWNLOAD)
             promised = r.headers.get("Content-Length", "")
             if promised.isdigit() and len(raw_body) < int(promised):    # a dropped connection reads like a short answer (#319)
+                paid = (" The service may have charged for this one, and the journal does not count it: check your usage "
+                        "there before you run again (steps already finished are reused)." if method == "POST" else
+                        " Run again.")
                 raise bz.ToolError(scrub(f"the answer from {url.split('/')[2]} stopped after {len(raw_body)} of "
-                                         f"{promised} bytes: nothing was kept; run again (a paid step already done is "
-                                         "reused from the journal)", secret))
+                                         f"{promised} bytes; nothing was kept.{paid}", secret))
             text = raw_body.decode("utf-8", "replace")
             status = r.status
     except urllib.error.HTTPError as e:

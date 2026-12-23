@@ -305,6 +305,10 @@ class ShortBodyExam(unittest.TestCase):
         with self.assertRaises(ft.ToolError) as ctx:
             REAL_HTTP("GET", url, "key")
         self.assertIn("broke mid-answer", str(ctx.exception))
+        self.assertNotIn("charged", str(ctx.exception))
+        with self.assertRaises(ft.ServiceError) as ctx:          # speech is a paid POST: never a bare "try again"
+            REAL_HTTP("POST", url, "key", {})
+        self.assertIn("may have charged", str(ctx.exception))
 
     def test_a_complete_answer_still_works(self):
         srv, url = serve_body(1000, 1000)

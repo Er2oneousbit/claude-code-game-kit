@@ -1338,6 +1338,12 @@
       "date": "2026-12-23",
       "mode": "upgrade",
       "unmerged": []
+    },
+    {
+      "version": "0.16.1",
+      "date": "2026-12-23",
+      "mode": "upgrade",
+      "unmerged": []
     }
   ],
   "files": {
@@ -1827,7 +1833,7 @@
     "tools/audio/wavesmith/daw.py": "2f38ddb911685fd23de1eb8248dee9cbf6293134828b1a83b553a0b1b39ef496",
     "tools/audio/wavesmith/dialogue.py": "99264e66089b1d8abf99bb44d821c48050f812d325f640ffbd64077c27448473",
     "tools/audio/wavesmith/eleven_audio.py": "85423cb6feb8fd1c63adfc84e50b19aa965848c308220d4bf1136dcd77bf593c",
-    "tools/audio/wavesmith/fish_tts.py": "97de8ca70bee926d1db78968d018729eda1018dffa36db032862cd931158ec68",
+    "tools/audio/wavesmith/fish_tts.py": "7b42cb2fdbf7a790b530fdb202803c110105d30c794fe3fc2b5be2551c593775",
     "tools/audio/wavesmith/flacfile.py": "737d773378a0eb2e92b8c09bb9b94fa1ffc4b7fa779c8fddf4a739ef33cea4e2",
     "tools/audio/wavesmith/local_sfx.py": "4b68ed36d5f3cb1f9e98d53fb3e760968f44d8ec44c87257c4e14827993e5533",
     "tools/audio/wavesmith/local_tts.py": "e89e47393573be9496d3497d580bb37a90dfe93e753f72f031c8cc5425557a5a",
@@ -1846,7 +1852,7 @@
     "tools/audio/wavesmith/test_daw.py": "b607b3cba8126e279080421c42d32c3c89d34fca612608a9fface4c78c262cd9",
     "tools/audio/wavesmith/test_dialogue.py": "7ea7f265bd28ceed0c74acffa56cb14e348dedc1915d1746cbc240f60ab223d0",
     "tools/audio/wavesmith/test_eleven_audio.py": "b62211ac8fb92fd882adf76aae23dc159efd98999f1597ccf8834c8b07e633ab",
-    "tools/audio/wavesmith/test_fish_tts.py": "d49107273f7f0be115a8a6753bbe2e7c5f492f4d6d35d30e3e27c1f0490095bf",
+    "tools/audio/wavesmith/test_fish_tts.py": "8b9ea66cddfbf900ffd3e02141d8d00de61dd159ae4827c836492530f2903b4c",
     "tools/audio/wavesmith/test_flacfile.py": "ce8421bfb41a383a249c14540d21de3d0fb90899a4a32c529ce2163d32e094bd",
     "tools/audio/wavesmith/test_local_sfx.py": "03811f4424a6d3a892fd0b2b6e18ced764eb152253328a605a457b08c802175b",
     "tools/audio/wavesmith/test_local_tts.py": "9d88baaa195aae309f6e75dd4191686f3811b895f26abd2726e5816bc24df64c",
@@ -1883,7 +1889,7 @@
     "tools/bozzetto/licenses/TRELLIS.2-LICENSE.txt": "d9a1b1e30d633d5732ea18e3cba9538d293ebc53e1a9e4e96ab739e0c5c4f1cb",
     "tools/bozzetto/models.lock.json": "c94054568f7739b37e5aa46cab1d301af992ce58c75a6cbdc7383fd50e449726",
     "tools/bozzetto/rebake.py": "f52a976f1575f4fc1bc3c3b19a7419e55d50b96de2a73ff255b2ca85e12a12a5",
-    "tools/bozzetto/reference.py": "05f77e40d2a662d4413fcdc30fee6a14e6684c95a73e16e4e8c1116d509dbb78",
+    "tools/bozzetto/reference.py": "815631bc35610c00e76d07b8af15751b9e8559cfb2bf6efdb2f6df67d108b63e",
     "tools/bozzetto/refsheet.py": "85ba20ab960bdc8d1a935c355e9f811f0b30815658371bc164c39cd9add9e3ac",
     "tools/bozzetto/retarget.py": "437db20c893b0f14716b0b746f623d559384834894c3896d6538c1d55181fe50",
     "tools/bozzetto/rig.py": "f1b0f28fb212000964656ec7d6697f6adc6c8942442e162397b7aeb1a78ecaa4",
@@ -1898,7 +1904,7 @@
     "tools/bozzetto/test_bozzetto_live.py": "508e72a2143f5598070fb1dcf21b28697190e6ed1c9dd698f65dce6398e4daf6",
     "tools/bozzetto/test_chain.py": "3a8ab01267439b8a3f1b6cdc396ea8954da3f8ffd38264c2547ea7e506ef0473",
     "tools/bozzetto/test_rebake.py": "85fa947e3fb22e799f5dfa9d4e5f6bbf0881905cd44275ad28a12e14bf814b28",
-    "tools/bozzetto/test_reference.py": "c9f24e695de0deee4cfb78993e009876f02f92d8cba8ad57b7085b0452bea699",
+    "tools/bozzetto/test_reference.py": "438b0691d9a76bd8369e7d0545bf424cdf6fdc022b56f0462979986bef896ecb",
     "tools/bozzetto/test_retarget.py": "e30fb9f3ac15b925b36030120ec5a7173842ad38684519328780be859c998b02",
     "tools/bozzetto/test_rig.py": "c0b915c18cdec2cd1b07f47c0f194e794a454e4507041e9009091e8a41bb975c",
     "tools/bozzetto/test_tripo.py": "9c0067d6a57c1fb7568483ebe8b71bc285ffd05d4077fd8b44c206ff2e802185",

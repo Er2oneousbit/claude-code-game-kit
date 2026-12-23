@@ -135,7 +135,11 @@ def http(method, url, key, body=None, extra_headers=None):
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise ToolError(f"could not reach {API} ({getattr(exc, 'reason', exc)})")
     except http_client.HTTPException as exc:    # IncompleteRead: the answer ended before its Content-Length (#319)
-        raise ToolError(f"the connection to {API} broke mid-answer ({exc.__class__.__name__}); nothing was kept, try again")
+        why = f"the connection to {API} broke mid-answer ({exc.__class__.__name__}); nothing was kept. "
+        if method == "POST":                    # speech is billed per request: a blind re-run may pay twice
+            raise ServiceError(why + "Fish Audio may have charged for it: `fish_tts.py check` shows the credit left. "
+                               "Look before you run it again")
+        raise ToolError(why + "Try again")
 
 
 def call(method, path, key, body=None, query=None, extra_headers=None):
