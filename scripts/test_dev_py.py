@@ -53,9 +53,11 @@
 #           show:credits check reads the help without argparse's wrapping (a long choice list is cut mid-word)
 # Updated : 2026-11-17 with Claude (Sonnet 5.5, claude-sonnet-5-5): UnrealShaders compares the translucent and Post
 #           Process variants too (#260)
+# Updated : 2026-12-23 with Claude (Opus 5.6, claude-opus-5-6): exams for #333, #334 and #335
 # ---------------------------------------------------------------------------
 import argparse
 import base64
+import contextlib
 import importlib.util
 import json
 import io
@@ -66,6 +68,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -1472,6 +1475,7 @@ class RpgMakerSetup(TempRoot):
 FAKE_PLAYWRIGHT = """import { writeFileSync } from "node:fs";
 export const chromium = {
   async launch() {
+    if (process.env.FAKE_LAUNCH_ERROR) throw new Error(process.env.FAKE_LAUNCH_ERROR);   // #335
     return {
       async newPage() {
         const handlers = {};
@@ -1686,6 +1690,61 @@ class CaptureChecks(TempRoot):
         with self.assertRaises(argparse.ArgumentTypeError):
             dev.port_number("70000")
         self.assertEqual(dev.port_number("8080"), 8080)
+
+
+class WebNpmResolverCrash(unittest.TestCase):
+    """#333: npm 10 (it ships with Node 22) crashed resolving the web overlays' packages, and setup only said that npm
+    install failed. The crash is npm's own, so setup says what to do about it; any other failure gets no such advice."""
+
+    def test_the_crash_gets_advice_and_other_failures_do_not(self):
+        crash = "npm error Cannot read properties of null (reading 'edgesOut')"
+        for engine in ("web", "web-3d"):
+            for output, advised in ((crash, True), ("npm error 404 Not Found", False)):
+                with self.subTest(engine=engine, output=output):
+                    dev = load(engine)
+                    dev.shutil = types.SimpleNamespace(which=lambda name: "npm")
+                    dev.run = lambda *a, **k: (1, output)
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        self.assertEqual(dev.npm_install(), 1)
+                    self.assertEqual("npm install -g npm@11" in out.getvalue(), advised)
+
+
+class WebTestColours(unittest.TestCase):
+    """#334: vitest colours its summary on Linux even into a pipe, and dev.py test called 244 passing tests a failure."""
+
+    def test_a_coloured_summary_is_read(self):
+        e = chr(27)
+        green = f"{e}[2m      Tests {e}[22m {e}[1m{e}[32m244 passed{e}[39m{e}[22m{e}[90m (244){e}[39m"
+        red = f"{e}[2m      Tests {e}[22m {e}[31m1 failed{e}[39m | {e}[32m243 passed{e}[39m"
+        for engine in ("web", "web-3d"):
+            for rc, output, want in ((0, green, 0), (0, "      Tests  244 passed (244)", 0), (1, red, 1)):
+                with self.subTest(engine=engine, output=output):
+                    dev = load(engine)
+                    dev.ready = lambda: 0
+                    dev.tool = lambda *a, **k: (rc, output)
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(dev.cmd_test(None), want)
+
+
+@unittest.skipUnless(NODE, "node is not on PATH")
+class BrowserLibrariesMissing(WebSmokeRecord):
+    """#335: Chromium installed but without its Linux libraries: `setup` cannot fix that, so smoke must not advise it."""
+
+    def test_the_advice_fits_the_error(self):
+        libs = "browserType.launch: Target page has been closed\nerror while loading shared libraries: libnspr4.so"
+        for engine in ("web", "web-3d", "rpgmaker-mz"):
+            for error, wanted in ((libs, "install-deps chromium"), ("Executable doesn't exist", "dev.py setup")):
+                with self.subTest(engine=engine, wanted=wanted):
+                    root = self.project_again(engine)
+                    r = subprocess.run(["node", "tools/smoke.mjs"], cwd=root, capture_output=True, encoding="utf-8",
+                                       errors="replace", timeout=60, env=dict(os.environ, FAKE_LAUNCH_ERROR=error))
+                    self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                    self.assertIn(wanted, r.stderr)
+
+    def project_again(self, engine):
+        shutil.rmtree(self.root / engine, ignore_errors=True)
+        return self.project(engine)
 
 
 class WebDriveHelp(unittest.TestCase):
