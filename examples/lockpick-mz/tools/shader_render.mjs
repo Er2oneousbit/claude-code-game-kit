@@ -64,7 +64,9 @@ let browser;
 try {
   browser = await chromium.launch();
 } catch (err) {
-  console.error(`[error] headless Chromium did not start (${String(err.message).split("\n")[0]}): python tools/dev.py setup`);
+  const fix = /shared librar|missing dependencies/i.test(String(err.message))      // `setup` cannot install those (#335)
+    ? "Linux system libraries the browser needs are missing: sudo npx playwright install-deps chromium" : "python tools/dev.py setup";
+  console.error(`[error] headless Chromium did not start (${String(err.message).split("\n")[0]}): ${fix}`);
   process.exit(2);
 }
 const page = await browser.newPage();

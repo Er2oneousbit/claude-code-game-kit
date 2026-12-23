@@ -1,5 +1,5 @@
 {
-  "kit_version": "0.16.2",
+  "kit_version": "0.16.3",
   "author": "the user",
   "profile": {
     "author": "",
@@ -1350,6 +1350,12 @@
       "date": "2026-12-23",
       "mode": "upgrade",
       "unmerged": []
+    },
+    {
+      "version": "0.16.3",
+      "date": "2026-12-23",
+      "mode": "upgrade",
+      "unmerged": []
     }
   ],
   "files": {
@@ -1959,8 +1965,8 @@
     "tools/second_opinion/kimi-agent.md": "9a1838d60f30abb8ea3438e6a6493a3fd789aaf4987d2bbc998de20ec1df95a8",
     "tools/seed_sweep.py": "4099e481831d21db4309729fd59241988ad5bcb781baf787cf5f9b8ddd430014",
     "tools/serve.mjs": "ac665b92558d5024bfe26d7688b95a0e0d7f5a66f60c056eec57b49ca9b8d069",
-    "tools/shader_compile.mjs": "e46ad48965ebc3383bef2181140a907b6d54471238388b66e2aa3cb3fc0a48c5",
-    "tools/shader_render.mjs": "e4f8830704700116b011c100094157174f1b0a35ede89fd8638ff55896201fc4",
+    "tools/shader_compile.mjs": "fb33f70421f585e6bc45c43316887b8f8fa52b60799dfbe9606d45c09e4c7b5b",
+    "tools/shader_render.mjs": "c6650e04c236d47a463622cf8f4b89e1d57bf6bf0759f439cb7c59e9257e396b",
     "tools/shaders/ksl/colorblind.ksl": "50319bbe8fd706c806feef6462e5faf15c065e4c108a1417ddd32ec4969507f2",
     "tools/shaders/ksl/crt.ksl": "d914adf8e486f1a0781c886c57561099be6b6577b87774c4e8998b86fe51bea8",
     "tools/shaders/ksl/dissolve.ksl": "1790bc49d3cbc22e3ad2ba0fc72a662c34ceb5ea8945b9878793bb414576910f",
@@ -1976,7 +1982,7 @@
     "tools/shaders/shader_gen.py": "a2d028a956ccabac945df6a612407b22eea3d9a4cc7d275a4cefae3aa4ad592d",
     "tools/shaders/shader_ref.py": "da67644c7e4807791d334517a65e5066f2ed370ea6c2581d3ed113d8d90d94ec",
     "tools/shaders/test_shader_ref.py": "3630673dba353772b9a6bc56ab5240e2cc0950010e9662fc45f0e72bc892426b",
-    "tools/smoke.mjs": "42ac5da6bef74f2cce35ed351be9094e425fe33446804731cf5880499ffb4168",
+    "tools/smoke.mjs": "dc79e22a3eb40889cad650c9135fbbd032f5f3a49e076c57e08c750c33bb3abf",
     "tools/test_check_i18n.py": "cc6cd16c7ef83cfd7f5685fedc1441243e34951cdf22fe65f00767f30b3038c0",
     "tools/test_check_links.py": "7f93b94a3839fee72aa03f729803b50e0d79a2ddcfc75aeb57c5577284542ad6",
     "tools/test_credits.py": "61e7b085124750838e6075386c1293f84da6934a94a893488002997355bc307b",

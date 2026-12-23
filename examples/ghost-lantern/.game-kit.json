@@ -1,5 +1,5 @@
 {
-  "kit_version": "0.16.2",
+  "kit_version": "0.16.3",
   "author": "the user",
   "profile": {
     "author": "",
@@ -1818,6 +1818,12 @@
       "date": "2026-12-23",
       "mode": "upgrade",
       "unmerged": []
+    },
+    {
+      "version": "0.16.3",
+      "date": "2026-12-23",
+      "mode": "upgrade",
+      "unmerged": []
     }
   ],
   "files": {
@@ -2096,7 +2102,7 @@
     "docs/sop/SOP-23-marketing.md": "8d70dffbb5ba5ce486d5c93c2117880a8fd19cd651a0a1a7dfae29c65fb3fc9b",
     "docs/sop/SOP-24-shaders.md": "23d5f6dda397c96aa72341125bc61ac103c745dd97aad7cf42ae7f3bd00734e3",
     "index.html": "9c8f89c50bfa85ddf296bd10c51ef5957e4b7a27af45b86721e3d563a19845bf",
-    "package.json": "ab03fa341adf944fb593364fecb62e3f1edc03e23966abb9b9576ebf89a530ab",
+    "package.json": "331d7022edfc1ffe69b07a364645015e884ba7791aa224e8f895a1149a55777a",
     "public/assets/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/core/analog.ts": "7344e4cc03b6fbd47617aa349fb2533952cc3675fa5be26e9372e394e98ace4b",
     "src/core/atomicFile.ts": "7a2ab34bbde07713fabf0a9c7c63fa641177ed689f3cb96187429baa031e9b39",
@@ -2475,7 +2481,7 @@
     "tools/cloud/ship.py": "6f1c5275b61ad3b9bf1f53477d2510386f50071618a2ec62870e935c66498836",
     "tools/cloud/test_ship.py": "c749106c626f14bb37134be3ec491be08b7449acb7a63c12e0972dee5c035e0a",
     "tools/credits.py": "04d7f34a52b4ee033e661d692270ab1843a071210f5764ee0a7ba51155e0fe3e",
-    "tools/dev.py": "1f845d194ed26ca4229dde2d9e9cd780b1422bd918b0b0bcae9d7caa4303d36e",
+    "tools/dev.py": "2281c9ad585bfa701e122c65954b47ee087dda9baf3f448bcb27b8541d19fa4b",
     "tools/doctor.py": "575e17e10eaf40fa9b5c876a9f1e864420be75daf9aac7388dcadbccb34ca030",
     "tools/fetch_asset.py": "8efa88f3ec819735f9d779226e7f03f9cb0456c4157d92ef7886b32b565c3e56",
     "tools/frame_times.mjs": "5b1aff065365e7eb8f71701530726dd7e9275ae5db3e87708ade3f72c8bcba99",
@@ -2494,7 +2500,7 @@
     "tools/second_opinion.py": "31527022bde8f6ff9e5d3afce18277498627041cfb46026d9f2f8aa742893c66",
     "tools/second_opinion/kimi-agent.md": "9a1838d60f30abb8ea3438e6a6493a3fd789aaf4987d2bbc998de20ec1df95a8",
     "tools/seed_sweep.py": "4099e481831d21db4309729fd59241988ad5bcb781baf787cf5f9b8ddd430014",
-    "tools/shader_compile.mjs": "e46ad48965ebc3383bef2181140a907b6d54471238388b66e2aa3cb3fc0a48c5",
+    "tools/shader_compile.mjs": "fb33f70421f585e6bc45c43316887b8f8fa52b60799dfbe9606d45c09e4c7b5b",
     "tools/shaders/ksl/colorblind.ksl": "50319bbe8fd706c806feef6462e5faf15c065e4c108a1417ddd32ec4969507f2",
     "tools/shaders/ksl/crt.ksl": "d914adf8e486f1a0781c886c57561099be6b6577b87774c4e8998b86fe51bea8",
     "tools/shaders/ksl/dissolve.ksl": "1790bc49d3cbc22e3ad2ba0fc72a662c34ceb5ea8945b9878793bb414576910f",
@@ -2510,7 +2516,7 @@
     "tools/shaders/shader_gen.py": "a2d028a956ccabac945df6a612407b22eea3d9a4cc7d275a4cefae3aa4ad592d",
     "tools/shaders/shader_ref.py": "da67644c7e4807791d334517a65e5066f2ed370ea6c2581d3ed113d8d90d94ec",
     "tools/shaders/test_shader_ref.py": "3630673dba353772b9a6bc56ab5240e2cc0950010e9662fc45f0e72bc892426b",
-    "tools/smoke.mjs": "6cbb265649050c79fd9a5d0e5a986e4c71a76bc46cc6bffcff9d6868d398055f",
+    "tools/smoke.mjs": "2ccfcb9dcf978321b1c6f0293113127094249dd165dc3aff458d5b421b7f8fc0",
     "tools/test_check_i18n.py": "5b62c16b65d2ef2c6b8c1514bfcbe43465970a578d2221a25bd648701cfa2de2",
     "tools/test_check_links.py": "7f93b94a3839fee72aa03f729803b50e0d79a2ddcfc75aeb57c5577284542ad6",
     "tools/test_credits.py": "61e7b085124750838e6075386c1293f84da6934a94a893488002997355bc307b",

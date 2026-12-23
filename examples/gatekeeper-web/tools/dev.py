@@ -54,6 +54,7 @@
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): ship's help names --target steam (SteamPipe, #86)
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): smoke -h names show:content (the Blood and Clean
 #           language rows, #171, #207)
+# Updated : 2026-12-23 with Claude (Opus 5.6, claude-opus-5-6): test reads vitest's coloured summary (#334); setup says what to do when npm 10 crashes (#333)
 # ---------------------------------------------------------------------------
 import argparse
 import os
@@ -85,6 +86,8 @@ SMOKE_MIN_FPS = 20                        # slowest headless software rendering 
 SMOKE_UNMEASURED = "smoke.mjs printed no FRAME_TIMES line (the page never booted, or tools/frame_times.mjs is missing)"
 TEST_TIMEOUT_S = 600
 INSTALL_TIMEOUT_S = 900
+ANSI_COLOUR = re.compile(r"\x1b\[[0-9;]*m")           # colour codes in a tool's output
+NPM_RESOLVER_CRASH = "reading 'edgesOut'"    # in npm's output when its dependency resolver crashes (#333)
 KILL_TIMEOUT_S = 10                       # after a timeout: seconds to wait for the killed tree's pipe
 TOOLS = {                                 # project-local entry points, run with node
     "tsc": "node_modules/typescript/bin/tsc",
@@ -302,6 +305,9 @@ def npm_install():
     if rc != 0:
         print(out[-4000:])
         print(f"[FAIL] npm {verb} failed" + (" (timed out)" if rc == 124 else ""))
+        if NPM_RESOLVER_CRASH in out:       # npm's bug, not the game's: npm 10 (it ships with Node 22) does this (#333)
+            print("[info] npm itself crashed while resolving the packages. Update it (`npm install -g npm@11`, or a newer "
+                  "Node.js), then run this again. Without updating: `npm install --legacy-peer-deps`")
         return 2 if rc in NO_EXEC + (124,) else 1
     print(f"[ OK ] dependencies installed (npm {verb})")
     return 0
@@ -382,6 +388,7 @@ def cmd_test(args):
         return rc
     rc, out = tool("vitest", "run", "--reporter=default", timeout=TEST_TIMEOUT_S)
     print(out.rstrip())
+    out = ANSI_COLOUR.sub("", out)          # vitest colours its summary on Linux even into a pipe (#334)
     if rc in NO_EXEC:
         return 2
     if rc == 124:

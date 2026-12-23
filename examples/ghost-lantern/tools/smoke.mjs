@@ -50,6 +50,7 @@
 // Updated : 2026-11-11 with Claude (Opus 5.5, claude-opus-5-5): the time between animation frames after boot is
 //           sampled (tools/frame_times.mjs) and a passing run prints it as the FRAME_TIMES line dev.py smoke
 //           reports and checks against --frame-budget (#90)
+// Updated : 2026-12-23 with Claude (Opus 5.6, claude-opus-5-6): names Playwright's install-deps when Chromium lacks Linux libraries (#335)
 // ---------------------------------------------------------------------------
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -252,7 +253,10 @@ try {
     browser = await chromium.launch({ headless: !HEADED, args: GPU_ARGS });
   } catch (err) {
     console.error(`[error] cannot start headless Chromium: ${String(err.message).split("\n")[0]}`);
-    console.error("        run `python tools/dev.py setup` (installs the Playwright browser)");
+    // the browser can be installed and still lack libraries `setup` cannot install (#335)
+    console.error(/shared librar|missing dependencies/i.test(String(err.message))
+      ? "        Linux system libraries the browser needs are missing: sudo npx playwright install-deps chromium"
+      : "        run `python tools/dev.py setup` (installs the Playwright browser)");
     process.exit(2);
   }
   const page = await browser.newPage({ viewport: { width: VW, height: VH } });

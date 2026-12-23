@@ -1,5 +1,5 @@
 {
-  "kit_version": "0.16.2",
+  "kit_version": "0.16.3",
   "author": "the user",
   "profile": {
     "author": "",
@@ -1763,6 +1763,12 @@
     },
     {
       "version": "0.16.2",
+      "date": "2026-12-23",
+      "mode": "upgrade",
+      "unmerged": []
+    },
+    {
+      "version": "0.16.3",
       "date": "2026-12-23",
       "mode": "upgrade",
       "unmerged": []
