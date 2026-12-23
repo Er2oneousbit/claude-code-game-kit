@@ -160,8 +160,9 @@ model-free example packs, not yet on a real game's art.
 ### Never run or not run end to end
 - **Linux, partly run:** 2026-12-23, Ubuntu 26.04 in WSL, Python 3.14, git and nothing else installed: 62 exams
   passed and 13 were skipped for missing tools (Pillow and numpy, bpy through uv, GIMP, Inkscape, live parts), and all
-  nine engines scaffold with `doctor`, `dev.py -h` and a clean second `--adopt`. The binary files were copied in from a
-  Windows checkout (#329). **No engine toolchain ran on Linux**, and the generated games' `check`, `test` and `smoke`
+  nine engines scaffold with `doctor`, `dev.py -h` and a clean second `--adopt`. The last run was a plain GitHub clone
+  with no git-lfs installed (the first one found #329).
+  **No engine toolchain ran on Linux**, and the generated games' `check`, `test` and `smoke`
   were not run there. GIMP and Inkscape binary names are unverified
   ([#12](https://github.com/Er2oneousbit/claude-code-game-kit/issues/12)).
 - **macOS:** untested throughout.
