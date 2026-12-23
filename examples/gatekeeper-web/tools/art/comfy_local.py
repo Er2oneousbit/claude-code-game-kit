@@ -37,6 +37,7 @@
 #           glTF "extras" removed: ComfyUI's SaveGLB writes the whole prompt there), for Bozzetto
 #           2026-11-05 with Claude (Opus 5.5, claude-opus-5-5): strip_png also drops EXIF (eXIf: GPS, camera) and
 #           tIME; strip_jpeg / strip_webp / strip_picture clean a reference picture a user supplies (Bozzetto)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -164,6 +165,9 @@ def http(method, url, body=None, headers=None):
             data = resp.read(MAX_DOWNLOAD + 1)
             if len(data) > MAX_DOWNLOAD:
                 raise ToolError(f"response from {url} is over {MAX_DOWNLOAD:,} bytes")
+            promised = resp.headers.get("Content-Length", "")
+            if promised.isdigit() and len(data) < int(promised):    # a dropped connection reads like a short file (#319)
+                raise ToolError(f"the answer from {url} stopped after {len(data)} of {promised} bytes; try again")
             return resp.status, data
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(1_000_000)

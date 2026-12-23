@@ -1265,5 +1265,49 @@ class ReviewFixesExam(unittest.TestCase):
         self.assertEqual((self.root / "docs" / "ASSET_LOG.md").read_text(encoding="utf-8"), before)
 
 
+def serve_body(promised=100000, sent=1000):
+    """A local server that promises `promised` bytes, sends `sent` and drops the connection (#319)."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def _go(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(promised))
+            self.end_headers()
+            self.wfile.write(b"x" * sent)
+            self.wfile.flush()
+            self.close_connection = True
+        do_GET = do_POST = _go
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_port}/x"
+
+
+REAL_HTTP = pl.http     # the module's own request function, before any exam replaces it
+
+
+class ShortBodyExam(unittest.TestCase):
+    """#319: an answer that ends before its Content-Length is refused, with the charge warning on a POST."""
+
+    def test_a_cut_off_answer_is_refused(self):
+        srv, url = serve_body(100000, 1000)
+        self.addCleanup(srv.shutdown)
+        for method, charged in (("GET", False), ("POST", True)):
+            with self.assertRaises(pl.ServiceError) as ctx:
+                REAL_HTTP(method, url, "key")
+            self.assertIn("1000 of 100000", str(ctx.exception))
+            self.assertEqual("charged" in str(ctx.exception), charged, method)
+
+    def test_a_complete_answer_still_works(self):
+        srv, url = serve_body(1000, 1000)
+        self.addCleanup(srv.shutdown)
+        status, _, payload = REAL_HTTP("GET", url, "key")
+        self.assertEqual((status, len(payload)), (200, 1000))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

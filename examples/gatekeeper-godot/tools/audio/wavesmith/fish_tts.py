@@ -24,6 +24,7 @@
 #           its header: they are set to the real sizes before saving (samples unchanged), and the record keeps
 #           the SHA-256 of the bytes as received and of the file as written.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -33,6 +34,7 @@
 import argparse
 import datetime
 import hashlib
+import http.client as http_client
 import json
 import os
 import sys
@@ -132,6 +134,8 @@ def http(method, url, key, body=None, extra_headers=None):
         return exc.code, dict(exc.headers or {}), exc.read() or b""
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise ToolError(f"could not reach {API} ({getattr(exc, 'reason', exc)})")
+    except http_client.HTTPException as exc:    # IncompleteRead: the answer ended before its Content-Length (#319)
+        raise ToolError(f"the connection to {API} broke mid-answer ({exc.__class__.__name__}); nothing was kept, try again")
 
 
 def call(method, path, key, body=None, query=None, extra_headers=None):

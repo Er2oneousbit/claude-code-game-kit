@@ -32,6 +32,7 @@
 #           text included) have no added lines to scan, and a merge commit adds no lines of its own (its message is
 #           still scanned). Standard library only, Python 3.8+.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): secret-name patterns run in linear time (#326); scan_text and unscanned_text take a size cap (#320)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -65,6 +66,37 @@ LICENSE_NAMES = {"license", "license.md", "license.txt", "copying", "copying.md"
 SECRET_GLOBS = (".env", ".env.*", "*.pem", "*.key", "*.keystore", "*.jks", "*.p12", "*.pfx", "*.p8",
                 "export_credentials.cfg", "id_rsa", "id_ed25519", "*.ppk", "credentials.json", "service-account*.json")
 SECRET_ALLOW = (".env.example", ".env.sample", ".env.template")
+# Names that mark a value as a secret when they are a whole segment of a name (segments split at _ and -, any case)
+SECRET_WORDS = {"apikey", "secret", "token", "password", "passwd"}
+
+
+def secret_name(name):
+    """True when a variable name holds a secret word as a whole segment: client_secret, AWS_SECRET_ACCESS_KEY,
+    db-password, api_key, apikey. Not clientSecret or mytoken (no separator before the word)."""
+    segs = [s.lower() for s in re.split(r"[_-]", name)]
+    return any(s in SECRET_WORDS for s in segs) or any(a == "api" and b == "key" for a, b in zip(segs, segs[1:]))
+
+
+class NamedSecret(object):
+    """A `name = value` pattern whose name must be a secret name. The regex takes the name as one run of identifier
+    characters and secret_name() judges it, so the scan is linear: the one-regex form (keyword inside nested loops)
+    backtracked without bound on a name like api_key_api_key_... (#326). search() and match() return a match or None;
+    the match's group("name") is the name, and group("value") the unquoted value."""
+
+    def __init__(self, rx):
+        self.rx = rx
+
+    def search(self, text):
+        for m in self.rx.finditer(text):
+            if secret_name(m.group("name")):
+                return m
+        return None
+
+    def match(self, text):
+        m = self.rx.match(text)
+        return m if m and secret_name(m.group("name")) else None
+
+
 # Token shapes from the major providers; each needs the full shape, so docs that mention a prefix do not trip it
 TOKEN_PATTERNS = [
     ("private key block", re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")),
@@ -85,19 +117,20 @@ TOKEN_PATTERNS = [
     ("Stripe live key", re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}")),
     ("Discord webhook", re.compile(r"https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]{20,}")),
     # The keyword may be one part of a longer name (client_secret, AWS_SECRET_ACCESS_KEY, db-password): \b never
-    # matches next to "_". The name must start where no identifier character precedes it (keeps the scan linear),
-    # and the 16-character value guard keeps labels like password_field_label = "Password" out. Values that start
-    # with a scheme (token_url = "https://...", secret_door = "res://...") are addresses, not secrets.
-    ("hard-coded secret", re.compile(r"(?i)(?<![A-Za-z0-9_-])(?:[A-Za-z0-9]*[_-])*"
-                                     r"(?:api[_-]?key|secret|token|passw(?:or)?d)(?:[_-][A-Za-z0-9]*)*"
-                                     r"\s*(?::=|[:=])\s*[\"'](?![A-Za-z][A-Za-z0-9+.-]*://)[^\"'\s<>{}]{16,}[\"']")),
+    # matches next to "_". The name is taken as one run of identifier characters starting where none precedes it, then
+    # judged in Python (NamedSecret): a regex with the keyword inside nested loops backtracked without bound on
+    # repeated segments (#326). The 16-character value guard keeps labels like password_field_label = "Password"
+    # out. Values that start with a scheme (token_url = "https://...", secret_door = "res://...") are addresses.
+    ("hard-coded secret", NamedSecret(re.compile(
+        r"(?<![A-Za-z0-9_-])(?P<name>[A-Za-z0-9_-]+)\s*(?::=|[:=])\s*[\"'](?![A-Za-z][A-Za-z0-9+.-]*://)"
+        r"[^\"'\s<>{}]{16,}[\"']"))),
 ]
 # The same names with an unquoted value, as INI, .env, YAML and credentials files write them
 # (aws_secret_access_key = wJal...). Only in config-type files: in code an unquoted value is a name, not a secret.
 # The value needs a digit and either both letter cases or one of / + = (a key, not a constant like API_KEY_V2_NAME).
-UNQUOTED_SECRET = re.compile(r"(?i)^\s*(?:export\s+)?(?:[A-Za-z0-9]*[_-])*"
-                             r"(?:api[_-]?key|secret|token|passw(?:or)?d)(?:[_-][A-Za-z0-9]*)*"
-                             r"\s*[:=]\s*(?![A-Za-z][A-Za-z0-9+.-]*://)([^\s\"'#;<>{}$()\[\],]{16,})\s*(?:[#;].*)?$")
+UNQUOTED_SECRET = NamedSecret(re.compile(
+    r"^\s*(?:export\s+)?(?P<name>[A-Za-z0-9_-]+)\s*[:=]\s*(?![A-Za-z][A-Za-z0-9+.-]*://)"
+    r"(?P<value>[^\s\"'#;<>{}$()\[\],]{16,})\s*(?:[#;].*)?$"))
 CONFIG_EXTS = {".ini", ".cfg", ".conf", ".toml", ".properties", ".yaml", ".yml", ".env", ".config", ""}
 # A real user's home folder (not a <name> placeholder or a generic example)
 HOME_PATH = re.compile(r"(?i)\b[A-Z]:[\\/]+Users[\\/]+(?!<|\{|Public\b|Default\b|you\b|name\b|USERNAME\b)[^\\/\s\"'`<>]+"
@@ -111,6 +144,7 @@ NOREPLY = re.compile(r"(?i)@users\.noreply\.github\.com$|^noreply@|@noreply\.")
 GITHUB_HARD_LIMIT = 100 * 1024 * 1024   # GitHub rejects pushes with a file over 100 MB
 GITHUB_WARN_LIMIT = 50 * 1024 * 1024    # and warns over 50 MB
 MAX_TEXT_SCAN = 2 * 1024 * 1024         # skip content scans of larger files (assets, not config)
+SHIP_TEXT_SCAN = 64 * 1024 * 1024       # what ship.py scans in a folder it uploads (a minified bundle runs several MB, #320)
 SNIFF_BYTES = 8192                      # a NUL in this much of the start marks a file as binary
 # Media and other binary formats: an unscanned big one is expected, a big text file (a log, a dump) is reported
 MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tga", ".tif", ".tiff", ".webp", ".psd", ".kra", ".aseprite", ".pxo",
@@ -237,12 +271,12 @@ class Unreadable(Exception):
     """A file that could not be read: reported, never taken as clean (#239)."""
 
 
-def scan_text(path, terms=(), style=False):
-    """Return (token findings, home-path findings) for one file, or ([], []) for binary or large files. Private
-    terms and (with style) em dashes count as token findings: both FAIL. Raises Unreadable when the file cannot be
-    read."""
+def scan_text(path, terms=(), style=False, max_bytes=MAX_TEXT_SCAN):
+    """Return (token findings, home-path findings) for one file, or ([], []) for binary or large files (over
+    max_bytes). Private terms and (with style) em dashes count as token findings: both FAIL. Raises Unreadable when
+    the file cannot be read."""
     try:
-        if path.stat().st_size > MAX_TEXT_SCAN:
+        if path.stat().st_size > max_bytes:
             return [], []
         data = path.read_bytes()
     except OSError as exc:
@@ -268,7 +302,7 @@ def scan_line(line, config=False, terms=(), style=False):
     fails = [f"looks like a {label}" for label, pat in TOKEN_PATTERNS if pat.search(line)]
     m = UNQUOTED_SECRET.match(line) if config and not fails else None
     if m:
-        v = m.group(1)
+        v = m.group("value")
         if re.search(r"\d", v) and ((re.search(r"[a-z]", v) and re.search(r"[A-Z]", v)) or re.search(r"[/+=]", v)):
             fails.append("looks like a hard-coded secret (unquoted)")
     fails += term_hits(line, terms)
@@ -289,13 +323,13 @@ def scan_lines(text, config=False, terms=(), style=False):
     return tokens, homes
 
 
-def unscanned_text(path):
-    """True for a file over the scan cap that looks like text: no media extension, and a byte order mark or no NUL
-    in its first SNIFF_BYTES. Such a file can hold a token or a path nobody looked at."""
+def unscanned_text(path, max_bytes=MAX_TEXT_SCAN):
+    """True for a file over the scan cap (max_bytes) that looks like text: no media extension, and a byte order mark
+    or no NUL in its first SNIFF_BYTES. Such a file can hold a token or a path nobody looked at."""
     if path.suffix.lower() in MEDIA_EXTS:
         return False
     try:
-        if path.stat().st_size <= MAX_TEXT_SCAN:
+        if path.stat().st_size <= max_bytes:
             return False
         with open(path, "rb") as fh:
             head = fh.read(SNIFF_BYTES)

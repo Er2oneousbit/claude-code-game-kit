@@ -500,5 +500,53 @@ class LogLockExam(unittest.TestCase):
         self.assertEqual(f.read_bytes(), b"first")
 
 
+def serve_body(promised=100000, sent=1000):
+    """A local server that promises `promised` bytes, sends `sent` and drops the connection (#319)."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def _go(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(promised))
+            self.end_headers()
+            self.wfile.write(b"x" * sent)
+            self.wfile.flush()
+            self.close_connection = True
+        do_GET = do_POST = _go
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_port}/x"
+
+
+class ShortBodyExam(unittest.TestCase):
+    """#319: a download that ends before its Content-Length is retried, refused, and never kept in the cache."""
+
+    def setUp(self):
+        self.saved = (fetch_asset.RETRIES, fetch_asset.time.sleep)
+        fetch_asset.RETRIES, fetch_asset.time.sleep = 2, lambda s: None
+        self.addCleanup(lambda: setattr(fetch_asset, "RETRIES", self.saved[0]))
+        self.addCleanup(lambda: setattr(fetch_asset.time, "sleep", self.saved[1]))
+
+    def test_a_cut_off_download_is_refused_and_leaves_nothing(self):
+        srv, url = serve_body(100000, 1000)
+        self.addCleanup(srv.shutdown)
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(fetch_asset.FetchError) as ctx:
+                fetch_asset.download(url, Path(d), allow_http=True)
+            self.assertIn("1000 of 100000", str(ctx.exception))
+            self.assertEqual([p for p in Path(d).rglob("*") if p.is_file()], [], "no stub and no .part file")
+
+    def test_a_complete_download_is_kept(self):
+        srv, url = serve_body(1000, 1000)
+        self.addCleanup(srv.shutdown)
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            dest, _ = fetch_asset.download(url, Path(d), allow_http=True)
+            self.assertEqual(dest.stat().st_size, 1000)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

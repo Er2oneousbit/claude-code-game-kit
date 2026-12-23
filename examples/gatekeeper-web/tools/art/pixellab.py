@@ -80,6 +80,7 @@
 #           --last-frame, animate-character --end-frame (#16)
 # Updated : 2026-11-14 with Claude (Opus 5.5, claude-opus-5-5): --end-frame without --directions takes south, the
 #           custom modes' default -h names (it was refused)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -226,6 +227,10 @@ def http(method, url, key, body=None):
             payload = resp.read(MAX_DOWNLOAD + 1)
             if len(payload) > MAX_DOWNLOAD:
                 raise ServiceError(f"a response from PixelLab is over {MAX_DOWNLOAD // 1_000_000} MB; refusing it")
+            promised = resp.headers.get("Content-Length", "")
+            if promised.isdigit() and len(payload) < int(promised):     # a dropped connection reads like a short file (#319)
+                raise ServiceError(f"the answer from PixelLab stopped after {len(payload)} of {promised} bytes. "
+                                   + (CHARGED if method == "POST" else "Try again."))
             return resp.status, dict(resp.headers), payload
     except urllib.error.HTTPError as exc:
         return exc.code, dict(exc.headers or {}), exc.read(64_000) or b""

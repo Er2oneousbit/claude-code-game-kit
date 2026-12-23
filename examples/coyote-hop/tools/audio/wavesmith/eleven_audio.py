@@ -28,6 +28,7 @@
 #           in Godot and Unity). 44.1 kHz PCM needs a Pro plan or above: --format pcm_24000 otherwise.
 #           Results are not repeatable: keep the file, the .gen.json next to it records how it was made.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -164,6 +165,11 @@ def http(method, url, key, body=None):
             data = resp.read(MAX_AUDIO_BYTES + 1)          # bounded: an endless answer must not eat the memory (#235)
             if len(data) > MAX_AUDIO_BYTES:
                 raise ServiceError(f"ElevenLabs sent more than {MAX_AUDIO_BYTES // 2**20} MB; refusing it. " + CHARGED)
+            promised = resp.headers.get("Content-Length", "")
+            if promised.isdigit() and len(data) < int(promised):    # a dropped connection reads like a short file (#319)
+                if method == "POST":
+                    raise ServiceError(f"ElevenLabs' answer stopped after {len(data)} of {promised} bytes. " + CHARGED)
+                raise ToolError(f"ElevenLabs' answer stopped after {len(data)} of {promised} bytes; try again")
             return resp.status, dict(resp.headers), data
     except urllib.error.HTTPError as exc:
         return exc.code, dict(exc.headers or {}), exc.read(MAX_ERROR_BYTES) or b""

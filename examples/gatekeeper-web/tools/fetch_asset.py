@@ -33,6 +33,7 @@
 # Updated : 2026-11-03 with Claude (Opus 5.5, claude-opus-5-5): ShareAlike warned and noted (#105)
 # Updated : 2026-11-03 with Claude (Opus 5.5, claude-opus-5-5): an empty or table-less log names the scaffolder's
 #           --upgrade --restore command, not the kit's raw template (#173)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a download that ends before its Content-Length is retried and never cached (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -211,6 +212,11 @@ def download(url, cache, max_bytes=MAX_DOWNLOAD_MB * 2**20, allow_http=False, al
                         if time.monotonic() - t0 > DEADLINE:
                             raise FetchError(f"the download took over {DEADLINE} s; refused")
                         fh.write(chunk)
+                promised = resp.headers.get("Content-Length", "")
+            # a connection that dropped early ends the read like a finished body: compare with what the server
+            # promised before the file is kept, so a stub is never cached as the pack (#319)
+            if promised.isdigit() and got < int(promised):
+                raise ConnectionError(f"the connection closed after {got} of {promised} bytes")
             tmp.replace(dest)
             final_note.write_text(redact_url(final), encoding="utf-8")
             print(f"[ OK ] downloaded {dest.name} ({dest.stat().st_size // 1024} KB)")
@@ -221,6 +227,8 @@ def download(url, cache, max_bytes=MAX_DOWNLOAD_MB * 2**20, allow_http=False, al
             raise
         except (urllib.error.URLError, OSError) as exc:
             last = exc
+            if tmp.exists():
+                tmp.unlink()                # a cut-off body is never kept
             if attempt < RETRIES:
                 time.sleep(2 * attempt)
     raise FetchError(f"download failed after {RETRIES} tries: {redact_url(url)} ({last})")

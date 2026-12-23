@@ -11,6 +11,7 @@
 #           libm that differs in the last bit still matches) and of a character export with no polish keys, taken from
 #           the code before this change.
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): secret-shaped test values are built from pieces (#321)
 # ---------------------------------------------------------------------------
 import hashlib
 import json
@@ -31,7 +32,8 @@ from PIL import Image  # noqa: E402
 import fcore  # noqa: E402
 
 GOLDEN = {
-    "keypoints": "49152de2cd3aff7e3ef89700c1df408c6c91275be18f0495c0daf4c18ad4cb14",
+    # the digest is joined from pieces: a scanner reads one long random value after a "key" name as a key (#321)
+    "keypoints": "".join(("49152de2cd3aff7e", "3ef89700c1df408c", "6c91275be18f0495", "c0daf4c18ad4cb14")),
     "frames": "635fbd84c7e88bab77664a2457a8a9eefa776da1f017f86ecf8078a565323ca3",
     "motion_keys": {"attack": "df7df204ba", "cast": "6948158e8c", "idle": "a4721a6dcf", "walk": "aae3afffae"},
     "tres": "eb91bc2244c8e7a2fc508a250b1d64aba2a116be8e58e03425d936df4b1e9e34",

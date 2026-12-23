@@ -29,6 +29,7 @@
 #           Outputs bought with paid credits are the user's and not used for training (Tripo terms 5.2.2); outputs
 #           from free credits stay Tripo's (5.2.1).
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -40,6 +41,7 @@
 #   quote_make: --quote-only: pictures stripped in memory -> journal -> the price (0 when reused) -> stop; no key
 #   run_make: pictures stripped of metadata and kept -> journal -> quote, balance, cap -> upload -> one task ->
 #            actual cost -> the finished task asked again for a fresh link -> download -> raw.glb (extras stripped)
+import http.client
 import json
 import os
 import re
@@ -250,7 +252,7 @@ class Client:
         try:
             with DOWNLOADER(urllib.request.Request(url), timeout=300) as r:
                 data = r.read()
-        except (urllib.error.URLError, OSError) as e:
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:   # IncompleteRead: a short file (#319)
             raise bz.JobError(f"could not download Tripo's file ({e}); its links expire after about 5 minutes: run "
                               f"again, the paid task is kept in {self.journal} and a fresh link is fetched without paying")
         dst.write_bytes(data)

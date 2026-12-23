@@ -113,9 +113,6 @@
       "PowerShell(steamcmd *)"
     ],
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
-      "Read(./secrets/**)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
       "Read(./**/*.keystore)",
@@ -125,9 +122,6 @@
       "Read(./**/*.p8)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
-      "Edit(./.env)",
-      "Edit(./.env.*)",
-      "Edit(./secrets/**)",
       "Edit(./**/*.pem)",
       "Edit(./**/*.key)",
       "Edit(./**/*.keystore)",
@@ -146,8 +140,6 @@
       "PowerShell(npm publish*)",
       "Edit(./node_modules/**)",
       "Edit(./dist/**)",
-      "Read(./.npmrc)",
-      "Edit(./.npmrc)",
       "Bash(gh auth token:*)",
       "Bash(gh auth status *-t*)",
       "Bash(gh repo delete:*)",
@@ -157,7 +149,15 @@
       "Read(~/.config/itch/**)",
       "Read(~/Library/Application Support/itch/**)",
       "Read(~/Steam/config/**)",
-      "Read(~/.steam/**)"
+      "Read(~/.steam/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/secrets/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/secrets/**)",
+      "Read(**/.npmrc)",
+      "Edit(**/.npmrc)"
     ]
   },
   "hooks": {

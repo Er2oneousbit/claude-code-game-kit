@@ -16,6 +16,10 @@
 # Updated : 2026-11-14 with Claude (Opus 5.5, claude-opus-5-5): a relative --site reaches butler as the scanned folder
 # Updated : 2026-11-17 with Claude (Opus 5.5, claude-opus-5-5): --target steam (#86) against a stand-in steamcmd: the
 #           app build VDF, the dry run, the preview, the default-branch and steam_appid.txt guardrails, closed stdin
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #320 and #326
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): secret-shaped test values are built from pieces (#321)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exams for #324
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): exam for #325
 # ---------------------------------------------------------------------------
 import contextlib
 import importlib.util
@@ -41,7 +45,9 @@ class FakeTofu:
     """Stands in for OpenTofu: records each call and acts out init, validate, plan, show, apply, output, destroy and
     state list on the deploy folder, the way the real one leaves files behind."""
 
-    def __init__(self, plan_rc=0, plan_out="", destroy_leaves=(), show_out=None, outputs=None):
+    def __init__(self, plan_rc=0, plan_out="", destroy_leaves=(), show_out=None, outputs=None, apply_rc=0,
+                 apply_makes=True):
+        self.apply_rc, self.apply_makes = apply_rc, apply_makes     # a failing apply: with or without resources made
         self.calls = []
         self.plan_rc, self.plan_out, self.destroy_leaves = plan_rc, plan_out, list(destroy_leaves)
         self.show_out = show_out
@@ -61,8 +67,9 @@ class FakeTofu:
                 {"address": "module.deploy.aws_s3_bucket.site", "change": {"actions": ["create"]}},
                 {"address": "module.deploy.aws_budgets_budget.deploy", "change": {"actions": ["create"]}}]})
         if cmd == "apply":
-            (deploy / "terraform.tfstate").write_text('{"resources": [1]}', encoding="utf-8")
-            return 0, "Apply complete!"
+            if self.apply_makes:
+                (deploy / "terraform.tfstate").write_text('{"resources": [1]}', encoding="utf-8")
+            return self.apply_rc, "Apply complete!" if self.apply_rc == 0 else "Error: quota exceeded"
         if cmd == "output":
             return 0, json.dumps(self.outputs)
         if cmd == "destroy":
@@ -130,8 +137,28 @@ class ShipGuardrails(unittest.TestCase):
         self.assertIn("+ module.deploy.aws_s3_bucket.site", out)
         self.assertIn("cost: not estimated here", out)
 
+    def test_a_token_in_a_big_bundle_is_found_not_skipped(self):
+        """#320: a file over 2 MB (a minified bundle) is scanned, not waved through as clean."""
+        big = self.g.site / "big.js"
+        big.write_text('const k = "ghp_' + "a" * 36 + '";\n' + "a=1;\n" * 600_000, encoding="utf-8")
+        self.assertGreater(big.stat().st_size, 2 * 2**20)
+        code, out = self.plan()
+        self.assertEqual(code, 1, out)
+        self.assertIn("big.js line 1: looks like a GitHub token", out)
+
+    def test_a_text_file_too_big_to_scan_is_refused_and_a_binary_is_not(self):
+        """#320: past the scan cap a text file is a reason to refuse (it would go up unchecked); a binary one is not."""
+        (self.g.site / "dump.json").write_text("a=1;\n" * 500_000, encoding="utf-8")        # 3 MB of text
+        with unittest.mock.patch.object(self.g.ship.publish_check, "SHIP_TEXT_SCAN", 2**20):
+            code, out = self.plan()
+            self.assertEqual(code, 1, out)
+            self.assertIn("dump.json: a text file over 1 MB, too big to scan for tokens", out)
+            (self.g.site / "dump.json").unlink()
+            (self.g.site / "data.bin").write_bytes(b"\0" * 3_000_000)
+            self.assertEqual(self.plan()[0], 0)
+
     def test_no_credential_ever_reaches_a_written_file(self):
-        secret = "wJalrXUtnFEMI-K7MDENG-bPxRfiCYEXAMPLEKEY"
+        secret = "wJalrXUtnFEMI" + "-K7MDENG-bPxRfiCYEXAMPLEKEY"  # built from pieces: no secret-shaped literal sits in the file for a scanner to flag (#321)
         with unittest.mock.patch.dict(os.environ, {"AWS_SECRET_ACCESS_KEY": secret, "DIGITALOCEAN_TOKEN": secret,
                                                    "LINODE_TOKEN": secret}):
             self.assertEqual(self.plan()[0], 0)
@@ -293,6 +320,62 @@ class ShipGuardrails(unittest.TestCase):
         self.assertIn("destroy uses the applied", out)
         self.assertEqual(fake.destroyed_with["image"], "me/s:1")
         self.assertEqual(fake.destroyed_with["budget_usd"], 10)
+
+    def run_container(self, step, image, fake, *extra):
+        """One container step for the destroy exams: --plan and --check take the image, the others take no options."""
+        opts = ("--image", image, "--port", 80, "--alert-email", "me@example.com") if step in ("--plan", "--check") \
+            else ()
+        return self.g.run("--target", "aws", "--kind", "container", step, *opts, *extra, fake=fake)
+
+    def test_destroy_after_a_failed_first_apply_uses_the_inputs_that_apply_had(self):
+        """#324: a first apply that failed after making resources recorded nothing, so a later --check with other
+        inputs rewrote main.tf and destroy ran against the wrong configuration."""
+        failing = FakeTofu(apply_rc=1)                   # fails, but leaves a state with a resource in it
+        self.assertEqual(self.run_container("--plan", "me/s:1", failing)[0], 0)
+        self.assertEqual(self.run_container("--apply", "me/s:1", failing, "--yes")[0], 1)
+        self.assertEqual(self.run_container("--check", "me/s:2", failing)[0], 0)
+        fake = FakeTofu()
+        code, out = self.run_container("--destroy", "me/s:2", fake, "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(fake.destroyed_with["image"], "me/s:1")
+
+    def test_a_failed_second_apply_does_not_replace_what_destroy_uses(self):
+        """#324, the other way round: recording the inputs before every apply would point destroy at the second
+        apply's inputs although the state is still the first one's."""
+        ok = FakeTofu()
+        self.assertEqual(self.run_container("--plan", "me/s:1", ok)[0], 0)
+        self.assertEqual(self.run_container("--apply", "me/s:1", ok, "--yes")[0], 0)
+        failing = FakeTofu(apply_rc=1, apply_makes=False)           # fails before changing anything
+        self.assertEqual(self.run_container("--plan", "me/s:2", failing)[0], 0)
+        self.assertEqual(self.run_container("--apply", "me/s:2", failing, "--yes")[0], 1)
+        fake = FakeTofu()
+        code, out = self.run_container("--destroy", "me/s:2", fake, "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(fake.destroyed_with["image"], "me/s:1")
+
+    def test_a_first_apply_that_made_nothing_leaves_no_record(self):
+        failing = FakeTofu(apply_rc=1, apply_makes=False)
+        self.assertEqual(self.run_container("--plan", "me/s:1", failing)[0], 0)
+        self.assertEqual(self.run_container("--apply", "me/s:1", failing, "--yes")[0], 1)
+        self.assertEqual(sorted(p.name for p in self.g.deploy("aws-container").glob("applied.*")), [])
+        code, out = self.run_container("--destroy", "me/s:1", FakeTofu(), "--yes")
+        self.assertEqual(code, 1, out)
+        self.assertIn("no state", out)
+
+    def test_a_site_that_holds_or_lies_in_deploy_is_refused(self):
+        """#325: --site <the project root> passed the index.html check, then the copy into deploy/ recursed into
+        itself until Python gave up, leaving a folder tree hundreds of levels deep."""
+        (self.g.root / "index.html").write_text("<html>hi</html>\n", encoding="utf-8")      # a web game's own root
+        args = ("--target", "aws", "--kind", "static", "--check", "--alert-email", "me@example.com")
+        code, out = self.g.run(*args, "--site", self.g.root, fake=self.fake)
+        self.assertEqual(code, 2, out)
+        self.assertIn("holds or lies in deploy/", out)
+        self.assertFalse(self.g.deploy("aws-static").exists(), "nothing was written or copied")
+        self.assertEqual(self.g.run(*args, "--site", self.g.site, fake=self.fake)[0], 0)      # a build folder is fine
+        for inside in (self.g.root / "deploy", self.g.deploy("aws-static"), self.g.deploy("aws-static") / "site"):
+            code, out = self.g.run(*args, "--site", inside, fake=self.fake)
+            self.assertEqual(code, 2, f"{inside}: {out}")
+        self.assertTrue((self.g.deploy("aws-static") / "site" / "index.html").is_file(), "the copy was not deleted")
 
     def test_digitalocean_names_regions_per_product(self):
         self.assertEqual(self.g.run("--target", "do", "--kind", "container", "--check", "--image", "me/s:1",

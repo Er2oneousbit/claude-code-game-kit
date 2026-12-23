@@ -497,5 +497,50 @@ class ReviewFixesExam(unittest.TestCase):
         self.assertIn("<key>", out)
 
 
+def serve_body(promised=100000, sent=1000):
+    """A local server that promises `promised` bytes, sends `sent` and drops the connection (#319)."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def _go(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(promised))
+            self.end_headers()
+            self.wfile.write(b"x" * sent)
+            self.wfile.flush()
+            self.close_connection = True
+        do_GET = do_POST = _go
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_port}/x"
+
+
+REAL_HTTP = ea.http     # the module's own request function, before any exam replaces it
+
+
+class ShortBodyExam(unittest.TestCase):
+    """#319: an answer that ends before its Content-Length is refused; a POST says the credits may be gone."""
+
+    def test_a_cut_off_answer_is_refused(self):
+        srv, url = serve_body(100000, 1000)
+        self.addCleanup(srv.shutdown)
+        with self.assertRaises(ea.ToolError) as ctx:
+            REAL_HTTP("GET", url, "key")
+        self.assertIn("1000 of 100000", str(ctx.exception))
+        with self.assertRaises(ea.ServiceError) as ctx:
+            REAL_HTTP("POST", url, "key", {})
+        self.assertIn("credits", str(ctx.exception))
+
+    def test_a_complete_answer_still_works(self):
+        srv, url = serve_body(1000, 1000)
+        self.addCleanup(srv.shutdown)
+        status, _, data = REAL_HTTP("GET", url, "key")
+        self.assertEqual((status, len(data)), (200, 1000))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

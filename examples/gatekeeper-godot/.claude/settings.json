@@ -97,9 +97,6 @@
       "PowerShell(steamcmd *)"
     ],
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
-      "Read(./secrets/**)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
       "Read(./**/*.keystore)",
@@ -109,9 +106,6 @@
       "Read(./**/*.p8)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
-      "Edit(./.env)",
-      "Edit(./.env.*)",
-      "Edit(./secrets/**)",
       "Edit(./**/*.pem)",
       "Edit(./**/*.key)",
       "Edit(./**/*.keystore)",
@@ -139,7 +133,13 @@
       "Read(~/.config/itch/**)",
       "Read(~/Library/Application Support/itch/**)",
       "Read(~/Steam/config/**)",
-      "Read(~/.steam/**)"
+      "Read(~/.steam/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/secrets/**)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/secrets/**)"
     ]
   },
   "hooks": {

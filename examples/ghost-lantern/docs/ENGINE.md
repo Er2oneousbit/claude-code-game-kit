@@ -64,6 +64,7 @@ dist/               production build (git-ignored): what you upload
    (#308); when the countdown runs out, the revert comes from no key press or click, so a revert back into
    fullscreen can be refused by the browser (the shell shows its "fullscreen blocked" toast; leaving fullscreen
    always works). Keep, Revert and Back are presses, so they are fine. **(verify)** in each browser you ship to.
+10. **Keep the dev server on localhost.** `python tools/dev.py run` serves this machine only. Do not add `--host` or `server.host` (Vite's dev server can be made to run code for anyone who can reach it: GHSA-p4f5-76q4-ffq7, fixed in 8.3.7, #318); to test on a phone, serve a build with `vite preview` on a network you trust. Keep Vite on a patched version (`npm audit`).
 
 ## Generated (do not hand-edit)
 `node_modules/`, `dist/`, `package-lock.json` (written by npm; commit it, never edit it),

@@ -37,6 +37,7 @@
 #           guide but the format is not promised: a JPEG or WebP is converted (Pillow) or kept as it came (verify).
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
 # Updated : 2026-11-13 with Claude (Opus 5.5, claude-opus-5-5): Gemini on v1, imageSize only where documented (#298)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): a body that ends before its Content-Length is refused, not kept as the answer (#319)
 # ---------------------------------------------------------------------------
 #
 # Pseudocode
@@ -277,7 +278,13 @@ def http_json(method, url, headers, body=None, raw=None, timeout=180, secret="")
     bz.dbg(f"{method} {url.split('?')[0]}")
     try:
         with OPENER(req, timeout=timeout) as r:
-            text = r.read(MAX_DOWNLOAD).decode("utf-8", "replace")
+            raw_body = r.read(MAX_DOWNLOAD)
+            promised = r.headers.get("Content-Length", "")
+            if promised.isdigit() and len(raw_body) < int(promised):    # a dropped connection reads like a short answer (#319)
+                raise bz.ToolError(scrub(f"the answer from {url.split('/')[2]} stopped after {len(raw_body)} of "
+                                         f"{promised} bytes: nothing was kept; run again (a paid step already done is "
+                                         "reused from the journal)", secret))
+            text = raw_body.decode("utf-8", "replace")
             status = r.status
     except urllib.error.HTTPError as e:
         status, text = e.code, e.read(100_000).decode("utf-8", "replace")

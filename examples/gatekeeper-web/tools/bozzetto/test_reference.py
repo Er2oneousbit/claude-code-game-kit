@@ -979,6 +979,54 @@ class Sheet(unittest.TestCase):
         self.assertTrue(any("not readable" in w for w in refsheet.look({"front": None})["warnings"]))
 
 
+def serve_body(promised=100000, sent=1000):
+    """A local server that promises `promised` bytes, sends `sent` and drops the connection (#319)."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def _go(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(promised))
+            self.end_headers()
+            self.wfile.write(b"x" * sent)
+            self.wfile.flush()
+            self.close_connection = True
+        do_GET = do_POST = _go
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_port}/x"
+
+
+class ShortBody(Base):
+    """#319: an answer or a result file that ends before its Content-Length is refused, in plain words."""
+
+    def test_a_cut_off_answer_is_refused(self):
+        srv, url = serve_body(100000, 1000)
+        self.addCleanup(srv.shutdown)
+        with self.assertRaises(bz.ToolError) as ctx:
+            ref.http_json("GET", url, {})
+        self.assertIn("1000 of 100000", str(ctx.exception))
+
+    def test_a_complete_answer_still_works(self):
+        srv, url = serve_body(1000, 1000)
+        self.addCleanup(srv.shutdown)
+        status, doc, text = ref.http_json("GET", url, {})
+        self.assertEqual((status, len(text)), (200, 1000))
+
+    def test_a_cut_off_result_file_is_a_job_error_not_a_traceback(self):
+        srv, url = serve_body(100000, 1000)
+        self.addCleanup(srv.shutdown)
+        dst = self.root / "m.glb"
+        with self.assertRaises(bz.JobError) as ctx:
+            tp.Client("k").download(url, dst)
+        self.assertIn("could not download", str(ctx.exception))
+        self.assertFalse(dst.exists(), "the stub is not written")
+
+
 if __name__ == "__main__":
     for stream in (sys.stdout, sys.stderr):
         try:

@@ -23,6 +23,7 @@
 #           BOZZETTO_TEST_BLENDER=skip|bpy|<path to blender>  picks part 2's Blender (skip: part 1 only)
 # Exit    : 0 all pass, 1 a case failed
 # Authored: Written with Claude (Opus 5.5, claude-opus-5-5)
+# Updated : 2026-12-23 with Claude (Sonnet 5.5, claude-sonnet-5-5): secret-shaped test values are built from pieces (#321)
 # ---------------------------------------------------------------------------
 import contextlib
 import http.server
@@ -44,7 +45,7 @@ import tripo  # noqa: E402
 from test_bozzetto import FakeBlender, LOG, PNG_SIG, canned_glb, chunk, part2_blender, png  # noqa: E402
 
 cl = bz.cl
-KEY = "tsk_exam_secret_7f3a"
+KEY = "tsk_" + "exam_secret_7f3a"  # built from pieces: no secret-shaped literal sits in the file for a scanner to flag (#321)
 GPS = b"GPSLatitude 51.4779 N"
 
 
