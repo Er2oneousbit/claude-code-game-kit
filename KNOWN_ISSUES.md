@@ -164,7 +164,8 @@ model-free example packs, not yet on a real game's art.
   project; the editor side (Plugin Manager annotations, `js/plugins.js`, Deployment, `run --editor`) is marked (verify).
 - **Unity:** `run` opens the editor, but on the test machine it stopped at Unity's Hub sign-in, so a loaded editor is
   not confirmed. Batchmode commands are unaffected.
-- **Unreal:** `package` on a Blueprint-only project is not verified (C++ projects are).
+- **Unreal:** `package` on a Blueprint-only project is verified only with the GameKitShell plugin enabled (UE 5.8,
+  2026-11-10); without the plugin it has not been run (C++ projects are verified).
 - **Bevy:** Windows only (Linux needs ALSA and udev dev packages, named in the docs but not tried); a web (WASM)
   build is not wired into `dev.py`; the starter moves in fixed 1/60 s ticks with no render interpolation, so motion
   can look uneven on high refresh rate screens; `--features dev` (dynamic linking) was not tried.
